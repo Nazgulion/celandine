@@ -149,3 +149,10 @@ path = "fuzz_targets/conditional_pair.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "surprisal"
+path = "fuzz_targets/surprisal.rs"
+test = false
+doc = false
+bench = false

@@ -136,3 +136,7 @@ harness = false
 [[bench]]
 name = "conditional_pair"
 harness = false
+
+[[bench]]
+name = "surprisal"
+harness = false

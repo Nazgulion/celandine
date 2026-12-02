@@ -156,3 +156,9 @@ overshoot, with separate density and asymptotic formulas.
 [Definition and independent verification](references/conditional_pair.md) cover
 Shannon (1948), section 6 property 5, explicit first-given-second direction and
 weighted conditional contributions with stable near-certainty evaluation.
+
+## Self-information and surprisal
+
+[References and independent verification](references/surprisal.md) cover
+Hartley (1928), Shannon (1948), sections 6, 7 and 9, and the usual attribution
+of the name *surprisal* to Tribus (1961), with exact-count majority evaluation.

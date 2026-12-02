@@ -16,7 +16,9 @@
 //!   [`entropy::block_entropy_profile`]; [`entropy::joint_entropy`] and
 //!   [`entropy::conditional_entropy`] per aligned pair; and
 //!   [`entropy::conditional_entropy_order`] per byte given its preceding context.
-//! - [`information`]: [`information::mutual_information`] of aligned pairs.
+//! - [`information`]: [`information::self_information`] of a probability and
+//!   [`information::surprisal`] of a byte in an empirical law, and
+//!   [`information::mutual_information`] of aligned pairs.
 //! - [`divergence`]: total variation distance, and Jensen–Shannon divergence
 //!   and its square-root distance, between two nonempty byte samples.
 //! - [`complexity`]: subword complexity and its profile, LZ76 phrase counts and

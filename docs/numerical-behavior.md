@@ -374,3 +374,17 @@ hides small uncertainty. Tests check 100-digit entropy-difference references,
 relative accuracy of small nonzero values and an unmaterializable near-certain
 count scale in the private arithmetic kernel. Counts from public laws remain
 slice-derived; this does not introduce a joint-count import API.
+
+## Self-information and surprisal
+
+[Self-information](information/surprisal.md) evaluates `-log2(p)` directly;
+exact powers of two, including subnormal `2^-1074`, give exact integer bits.
+`surprisal` uses the shared count kernel: for `c > n/2` it evaluates
+`-ln_1p(-(n-c)/n)/ln(2)` with the complement formed in integers, otherwise
+`-log2(c/n)`. With counts `[2^60-1, 1]` the majority probability rounds to 1.0,
+so `self_information(d.probability(b))` returns zero, while `surprisal` returns
+about `1.2512e-18` bits, within `1e-14` relative of `(x+x^2/2)/ln 2`, `x=2^-60`.
+Every finite observed value is strictly positive and below 64 bits. Comparisons
+with the probability path agree within `1e-12` bits otherwise. Independent
+100-digit fixtures use `1e-12` absolute and, below `1e-6` bits, `1e-12` relative
+tolerance. Platform logarithms need not be bit-identical across targets.

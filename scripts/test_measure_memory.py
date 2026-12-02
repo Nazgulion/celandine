@@ -67,4 +67,13 @@ class MemoryWorkloadTests(unittest.TestCase):
         self.assertEqual(len(cases), 51)
         self.assertEqual({c[0] for c in cases}, {'conditional_pair_input','conditional_pair','conditional_pair_reuse'})
 
+    def test_surprisal_preserves_existing_workloads(self):
+        self.assertEqual({c[0] for c in measure_memory.conditional_pair_cases()}, {'conditional_pair_input','conditional_pair','conditional_pair_reuse'})
+        self.assertEqual({c[0] for c in measure_memory.mutual_cases()}, {'mutual_input','mutual','mutual_reuse'})
+        for workloads in [measure_memory.cases(True), measure_memory.cases(False), measure_memory.lz76_cases(), measure_memory.subword_cases()]:
+            self.assertTrue({'surprisal','surprisal_reuse'}.isdisjoint({c[0] for c in workloads}))
+        cases = list(measure_memory.surprisal_cases())
+        self.assertEqual(len(cases), 51)
+        self.assertEqual({c[0] for c in cases}, {'input','surprisal','surprisal_reuse'})
+
 if __name__ == '__main__': unittest.main()

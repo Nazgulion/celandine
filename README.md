@@ -8,7 +8,7 @@ Entropy, information, complexity, and distance for finite sequences.
 
 The library implements **empirical Shannon, Hartley, Rényi, collision, min-entropy,
 and Tsallis entropy over bytes**, plus **fixed byte blocks, sliding byte windows, overlapping byte n-grams, counts, and
-empirical joint byte laws, joint entropy, aligned-pair conditional entropy, mutual information, block probabilities, block entropy, block-entropy profiles and conditional entropy by order**, and **total variation distance between byte
+empirical joint byte laws, joint entropy, aligned-pair conditional entropy, self-information and empirical surprisal, mutual information, block probabilities, block entropy, block-entropy profiles and conditional entropy by order**, and **total variation distance between byte
 distributions**, plus **Jensen–Shannon divergence and distance**, and **subword complexity and raw/normalized LZ76 complexity**, plus **normalized Jensen–Shannon statistical complexity**, and **optional compression measurements and ordered normalized compression distance**.
 It is one Rust library crate, with no runtime dependencies by default and
 no unsafe library code. Feature `compression-deflate` adds a pinned pure-Rust
@@ -32,6 +32,7 @@ offline; evidence links point to the reviewed repository revision.
 | [Sliding windows](docs/transforms/windows.md) | Borrows complete byte slices at a positive width and stride. | Composes existing metrics into local measurements without copying data. |
 | [Conditional entropy by order](docs/entropy/conditional_order.md) | Measures next-byte uncertainty given the preceding k bytes, using matched observations. | Reveals local predictability beyond frequency balance. |
 | [Aligned-pair conditional entropy](docs/entropy/conditional.md) | Measures uncertainty in the first byte sequence given aligned observations from the second. | Reveals empirical predictability with explicit direction and group weighting. |
+| [Self-information and surprisal](docs/information/surprisal.md) | Scores one outcome as -log2 of its probability, from a probability or a byte's exact empirical count. | Shows which bytes are rare and by how much; Shannon entropy is its frequency-weighted mean. |
 | [Mutual information](docs/information/mutual.md) | Measures shared information in aligned byte observations, in bits per pair. | Detects empirical dependence using stable joint/marginal counts. |
 | [Joint distributions and entropy](docs/entropy/joint.md) | Counts position-aligned byte pairs, exposes both marginals and measures their joint uncertainty. | Distinguishes pairings hidden by separate histograms; rejects unequal lengths. |
 | [Block-entropy profiles](docs/entropy/block_profile.md) | Lazily yields block entropy across positive lengths up to a caller-selected maximum, capped at input length. | Compares observed patterns at different scales while allowing bounded work. |
@@ -303,6 +304,28 @@ Equal lengths are required; empty/empty returns zero by convention.
 This differs from sequence-order conditioning and does not establish causation
 or a source entropy rate. See [definition, history and limits](docs/entropy/conditional.md).
 
+### Self-information and surprisal
+
+```rust
+use celandine::distribution::Distribution;
+use celandine::information::{self_information, surprisal};
+assert_eq!(self_information(0.25), Ok(2.0));
+let d = Distribution::from_bytes(b"AAAB");
+assert_eq!(surprisal(b'B', &d), Ok(2.0));
+assert_eq!(surprisal(b'Z', &d), Ok(f64::INFINITY));
+```
+
+Self-information is `I(p) = -log2(p)` bits: probability 1/4 carries 2 bits.
+`surprisal(b, d)` is `-log2(c_b/n)` from byte b's exact count c_b and sample
+size n; in `AAAB`, B carries 2 bits, A `log2(4/3) = 0.415037` bits and an
+unobserved byte `+inf`. Their frequency-weighted mean, 0.811278 bits, is the
+Shannon entropy. Probabilities outside `[0, 1]` (or NaN) are rejected, never
+clamped; empty distributions return `EmptyDistribution`. Certain outcomes give
+positive zero. Majority counts use an exact integer complement, so tiny values
+survive where `c_b/n` rounds to one. Both take O(1) time without allocation.
+No smoothing or sequence aggregates are applied. See [definition and history](docs/information/surprisal.md),
+[verification](docs/references/surprisal.md) and [measurements](docs/benchmarks/surprisal.md).
+
 ### Mutual information
 
 ```rust
@@ -511,6 +534,7 @@ cargo run --locked --example block_profile
 cargo run --locked --example joint
 cargo run --locked --example mutual
 cargo run --locked --example conditional_pair
+cargo run --locked --example surprisal
 cargo run --locked --example total_variation
 cargo run --locked --example jensen_shannon
 cargo run --locked --example subword
@@ -588,6 +612,7 @@ parses and counts, and shows why reversing a sample can change the result.
 - [Jensen–Shannon references](docs/references/jensen_shannon.md) and [benchmarks](docs/benchmarks/jensen_shannon.md)
 - [Subword complexity](docs/complexity/subword.md), [independent verification](docs/references/subword.md), and [performance](docs/benchmarks/subword.md)
 - [LZ76 definition](docs/complexity/lz76.md), [verification](docs/references/lz76.md), and [performance](docs/benchmarks/lz76.md)
+- [Self-information and surprisal](docs/information/surprisal.md), [verification](docs/references/surprisal.md), and [performance](docs/benchmarks/surprisal.md)
 - [Numerical behavior](docs/numerical-behavior.md)
 - [Toolchain, platform, and compatibility policy](docs/support.md)
 - [v0.1 readiness review](docs/releases/v0.1-readiness.md)
@@ -643,6 +668,7 @@ python3 scripts/reference_min_entropy.py --check
 python3 scripts/reference_tsallis.py --check
 python3 scripts/reference_ngrams.py --check
 python3 scripts/reference_conditional_pair.py --check
+python3 scripts/reference_surprisal.py --check
 python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
 python3 scripts/reference_subword.py --check
@@ -658,6 +684,7 @@ cargo bench --locked --bench min_entropy
 cargo bench --locked --bench tsallis
 cargo bench --locked --bench ngrams
 cargo bench --locked --bench conditional_pair
+cargo bench --locked --bench surprisal
 cargo bench --locked --bench total_variation
 cargo bench --locked --bench jensen_shannon
 cargo bench --locked --bench subword
@@ -736,7 +763,11 @@ allocation checks, a runnable example, fuzzing and measured summary reuse.
 Aligned-pair conditional entropy adds 1,397 independent fixtures, direction and
 weighted-group tests, tiny-value checks, allocation-free reuse, fuzzing and measurements.
 
-The six byte entropy measures, aligned-pair conditional entropy, mutual information, joint entropy and reusable joint laws, block entropy and its lazy profiles, conditional entropy by order, n-gram primitives, fixed blocks, sliding windows, total variation,
+Self-information and surprisal add 3,101 exact-rational 100-digit fixtures,
+domain and positive-zero checks, Shannon-mean, monotonicity and additivity
+properties, allocation checks, fuzzing and measurements.
+
+The six byte entropy measures, aligned-pair conditional entropy, self-information and surprisal, mutual information, joint entropy and reusable joint laws, block entropy and its lazy profiles, conditional entropy by order, n-gram primitives, fixed blocks, sliding windows, total variation,
 Jensen–Shannon comparisons, subword complexity, raw LZ76 complexity and explicit normalization scales, normalized Jensen–Shannon statistical complexity, and optional
 compression measurements and ordered NCD are implemented, including explicit Shannon logarithm bases. The [v0.1 readiness review](docs/releases/v0.1-readiness.md)
 records passing validation and remaining release-scope decisions. Dedicated fuzz
@@ -749,7 +780,7 @@ compression length, ratio, ordered NCD, sliding windows, fixed blocks, statistic
 Conditional entropy by order and block-entropy profiles are implemented. Joint
 distributions, joint entropy, mutual information and named normalized LZ76 variants
 are implemented, completing the agreed ten-increment list. Aligned-pair conditional
-entropy is also implemented. Other metrics, a
+entropy, self-information and empirical surprisal are also implemented. Other metrics, a
 CLI, and bindings remain future work.
 
 ## License

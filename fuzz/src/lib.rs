@@ -1218,6 +1218,105 @@ pub fn conditional_pair(input: &[u8]) {
     }
 }
 
+/// An f64 probability, a mode byte and up to 4096 bytes or 256 u64 counts.
+///
+/// Checks self-information against the defining natural logarithm and the domain
+/// rule, and empirical surprisal against exact counts, logarithmic bounds that
+/// detect lost tiny values, count-order monotonicity and the Shannon mean.
+pub fn surprisal(input: &[u8]) {
+    use celandine::information::{
+        EmptyDistribution, InvalidProbability, self_information, surprisal as api,
+    };
+    use std::num::FpCategory;
+    let p = f64::from_bits(word(input, 0));
+    let valid = matches!(
+        p.classify(),
+        FpCategory::Zero | FpCategory::Subnormal | FpCategory::Normal
+    ) && (p == 0.0 || p.is_sign_positive())
+        && p <= 1.0;
+    match self_information(p) {
+        Err(InvalidProbability) => assert!(!valid, "rejected {p:e}"),
+        Ok(value) => {
+            assert!(valid, "accepted {p:e}");
+            assert!(value.is_sign_positive() && !value.is_nan());
+            if p == 0.0 {
+                assert_eq!(value, f64::INFINITY);
+            } else {
+                close(value, -p.ln() / LN_2);
+                assert_eq!(value == 0.0, p == 1.0);
+                let next = p.next_up();
+                if next <= 1.0 {
+                    assert!(self_information(next).unwrap() <= value);
+                }
+                if (p / 2.0) * 2.0 == p {
+                    close(self_information(p / 2.0).unwrap(), value + 1.0);
+                }
+            }
+        }
+    }
+    let payload = input.get(9..).unwrap_or_default();
+    let mut counts = [0usize; 256];
+    let d = if input.get(8).copied().unwrap_or(0) % 2 == 0 {
+        let data = &payload[..payload.len().min(4096)];
+        for &b in data {
+            counts[b as usize] += 1;
+        }
+        let d = Distribution::from_bytes(data);
+        assert_eq!(d.histogram().counts(), &counts);
+        d
+    } else {
+        counts = std::array::from_fn(|i| word(payload, 8 * i) as usize);
+        let exact: u128 = counts.iter().map(|&c| c as u128).sum();
+        match ByteHistogram::try_from_counts(counts) {
+            Ok(h) => Distribution::from_counts(h),
+            Err(_) => return assert!(exact > usize::MAX as u128),
+        }
+    };
+    let n: u128 = counts.iter().map(|&c| c as u128).sum();
+    let mut mean = 0.0;
+    for b in 0..=255u8 {
+        let c = counts[b as usize] as u128;
+        let result = api(b, &d);
+        if n == 0 {
+            assert_eq!(result, Err(EmptyDistribution));
+            continue;
+        }
+        let value = result.unwrap();
+        if c == 0 {
+            assert_eq!(value, f64::INFINITY);
+            continue;
+        }
+        if c == n {
+            assert_eq!(value.to_bits(), 0.0f64.to_bits());
+            continue;
+        }
+        assert!(value > 0.0 && value < 64.0 + 1e-9, "{value:e}");
+        close(value, (n as f64 / c as f64).log2());
+        close(value, self_information(d.probability(b)).unwrap());
+        assert!(if 2 * c <= n {
+            value >= 1.0
+        } else {
+            value <= 1.0
+        });
+        // x/ln2 <= -log2(1-x) <= x/((1-x) ln2), x=(n-c)/n: catches lost tiny values.
+        let x = (n - c) as f64 / n as f64;
+        assert!(
+            value >= x / LN_2 * (1.0 - 1e-12),
+            "{value:e} below {x:e}/ln2"
+        );
+        assert!(value <= x / (1.0 - x) / LN_2 * (1.0 + 1e-12));
+        mean += c as f64 / n as f64 * value;
+    }
+    if n > 0 {
+        let mut order: Vec<u8> = (0..=255).collect();
+        order.sort_by_key(|&b| counts[b as usize]);
+        for pair in order.windows(2) {
+            assert!(api(pair[0], &d).unwrap() >= api(pair[1], &d).unwrap());
+        }
+        close(mean, shannon_distribution(&d));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1242,6 +1341,7 @@ mod tests {
             ("joint", super::joint),
             ("mutual", super::mutual),
             ("conditional_pair", super::conditional_pair),
+            ("surprisal", super::surprisal),
         ] {
             let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("seeds")

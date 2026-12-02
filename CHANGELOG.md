@@ -2,6 +2,15 @@
 
 ## Unreleased — entropy, distance, sequence, and compression foundations
 
+- Add `information::self_information(p)` and `information::surprisal(b, d)`,
+  in bits, with `InvalidProbability` and `EmptyDistribution` errors. Reject NaN,
+  infinite and out-of-range probabilities without clamping; return `+inf` for
+  zero probability or unobserved bytes and positive zero at certainty. Surprisal
+  keeps tiny majority values through the exact integer complement, in O(1) time.
+- Add 3,101 independent exact-rational fixtures, Shannon-mean, monotonicity and
+  additivity properties, a runnable example, allocation checks, fuzzing and
+  measured latency/memory evidence.
+
 - Make `shannon`/`shannon_distribution` keep a near-certain symbol's
   contribution via its exact integer complement, with compensated summation.
   Counts `[2^60-1, 1]` previously lost about 2.3% of the entropy. Rényi order

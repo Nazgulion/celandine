@@ -53,6 +53,35 @@ unsafe impl GlobalAlloc for CountingAllocator {
 static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 fn main() {
+    use celandine::information::{self_information, surprisal};
+    let large_surprisal = vec![7u8; 1024 * 1024];
+    for data in [b"".as_slice(), b"A", b"AAAB", &large_surprisal] {
+        let d = Distribution::from_bytes(data);
+        let before = ALLOCATIONS.load(Ordering::Relaxed);
+        for symbol in 0..=255u8 {
+            let _ = black_box(surprisal(black_box(symbol), black_box(&d)));
+        }
+        assert_eq!(ALLOCATIONS.load(Ordering::Relaxed), before, "surprisal");
+    }
+    let before = ALLOCATIONS.load(Ordering::Relaxed);
+    for p in [
+        0.0,
+        -0.0,
+        0.25,
+        1.0,
+        5e-324,
+        f64::NAN,
+        -1.0,
+        1.5,
+        f64::INFINITY,
+    ] {
+        let _ = black_box(self_information(black_box(p)));
+    }
+    assert_eq!(
+        ALLOCATIONS.load(Ordering::Relaxed),
+        before,
+        "self_information"
+    );
     use celandine::entropy::{conditional_entropy, conditional_entropy_distribution};
     for (x, y) in [
         (b"".as_slice(), b"".as_slice()),

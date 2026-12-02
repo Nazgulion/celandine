@@ -229,6 +229,30 @@ def seeds():
     yield "mutual","midpoint",b"\1"+struct.pack("<Q",2**64-1)+b"AABBXYXY"
     yield "mutual","raw_empty",b""
     yield "mutual","short",b"\xff"
+    # Surprisal: f64 probability, mode byte (even: bytes, odd: u64 counts), payload.
+    for name, p in [
+        ("zero", 0.0), ("negative_zero", -0.0), ("one", 1.0), ("half", 0.5),
+        ("quarter", 0.25), ("below_one", math.nextafter(1.0, 0.0)),
+        ("above_one", math.nextafter(1.0, 2.0)), ("subnormal", math.ulp(0.0)),
+        ("nan", math.nan), ("infinity", math.inf), ("negative_infinity", -math.inf),
+        ("negative", -0.5), ("two", 2.0),
+    ]:
+        yield "surprisal", name, struct.pack("<d", p) + b"\0" + b"AAAB"
+    maximum = (1 << 64) - 1
+    for name, counts in [
+        ("counts_empty", []), ("counts_constant", [maximum]),
+        ("counts_extreme", [maximum - 1, 1]), ("counts_near_certain", [(1 << 60) - 1, 1]),
+        ("counts_half", [1 << 63, (1 << 63) - 1]), ("counts_overflow", [maximum, 1]),
+        ("counts_balanced", [5] * 256), ("counts_full", [maximum // 256] * 256),
+    ]:
+        yield "surprisal", name, struct.pack("<d", 0.5) + b"\1" + b"".join(struct.pack("<Q", c) for c in counts)
+    for name, data in [
+        ("bytes_empty", b""), ("bytes_uniform", bytes(range(256))),
+        ("bytes_constant", b"A" * 4096), ("bytes_binary", b"\0\xff\0"),
+    ]:
+        yield "surprisal", name, struct.pack("<d", 0.1) + b"\0" + data
+    yield "surprisal", "raw_empty", b""
+    yield "surprisal", "short", b"\xff"
     for name,counts in [("near_independent",[65,63,63,65]),("nonuniform_independent",[6,3,2,1]),("series_boundary",[80,48,48,80])]:
         pairs=[(0,0),(0,1),(1,0),(1,1)]
         x=b"".join(bytes([a])*c for (a,b),c in zip(pairs,counts))

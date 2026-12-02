@@ -14,7 +14,9 @@ use celandine::divergence::{
     total_variation_distance_distribution,
 };
 use celandine::entropy::*;
-use celandine::information::{mutual_information, mutual_information_distribution};
+use celandine::information::{
+    mutual_information, mutual_information_distribution, self_information, surprisal,
+};
 use celandine::transforms::ngrams;
 use std::hint::black_box;
 
@@ -77,6 +79,14 @@ fn entropy(data: &[u8]) -> usize {
         .unwrap();
     }
     d.support_size()
+}
+
+// Scores every byte from exact counts and through its rounded probability.
+fn surprisal_all(d: &Distribution) {
+    for symbol in 0..=255u8 {
+        let _ = black_box(surprisal(black_box(symbol), black_box(d)));
+        let _ = black_box(self_information(black_box(d.probability(symbol))));
+    }
 }
 
 fn run_joint(operation: &str, x: &[u8], y: &[u8]) -> (usize, usize, usize) {
@@ -247,6 +257,13 @@ fn run(operation: &str, data: &[u8], n: usize) -> (usize, usize, usize) {
             d.support_size()
         });
     }
+    if operation == "surprisal_reuse" {
+        let d = Distribution::from_bytes(data);
+        return peak_allocator::measure(|| {
+            surprisal_all(black_box(&d));
+            d.support_size()
+        });
+    }
     #[cfg(not(feature = "compression-deflate"))]
     assert!(
         !matches!(operation, "compression" | "ncd"),
@@ -269,6 +286,11 @@ fn run(operation: &str, data: &[u8], n: usize) -> (usize, usize, usize) {
             d.support_size()
         }
         "entropy" => entropy(data),
+        "surprisal" => {
+            let d = Distribution::from_bytes(black_box(data));
+            surprisal_all(&d);
+            d.support_size()
+        }
         "lz76" => lz76_complexity(black_box(data)),
         "lz76_density" => {
             black_box(lz76_phrase_density(black_box(data)));
@@ -376,6 +398,9 @@ fn main() {
         assert_eq!(run("windows", b"ABCDEFGHIJKLMNOP", 4), (3, 0, 0));
         assert_eq!(run("reuse", b"ABABA", 2).1, 0);
         assert_eq!(run("total_variation", b"AAAB", 1), (2, 0, 0));
+        assert_eq!(run("surprisal", b"AAAB", 1), (2, 0, 0));
+        assert_eq!(run("surprisal", b"", 1), (0, 0, 0));
+        assert_eq!(run("surprisal_reuse", b"AAAB", 1), (2, 0, 0));
         assert_eq!(run("jensen_shannon", b"AAAB", 1), (2, 0, 0));
         for op in [
             "lz76_density",
@@ -441,6 +466,8 @@ fn main() {
             | "reuse"
             | "total_variation"
             | "jensen_shannon"
+            | "surprisal"
+            | "surprisal_reuse"
             | "subword"
             | "subword_profile"
             | "lz76"

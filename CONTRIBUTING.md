@@ -26,6 +26,7 @@ cargo run --locked --example block_profile
 cargo run --locked --example joint
 cargo run --locked --example mutual
 cargo run --locked --example conditional_pair
+cargo run --locked --example surprisal
 cargo run --locked --example total_variation
 cargo run --locked --example jensen_shannon
 cargo run --locked --example subword
@@ -82,6 +83,7 @@ python3 scripts/reference_block_profile.py --check
 python3 scripts/reference_joint.py --check
 python3 scripts/reference_mutual.py --check
 python3 scripts/reference_conditional_pair.py --check
+python3 scripts/reference_surprisal.py --check
 python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
 python3 scripts/reference_subword.py --check
@@ -453,3 +455,20 @@ mutual and normalized-LZ76 workloads must remain intact. See
 [verification](docs/references/conditional_pair.md),
 [fuzzing](docs/fuzzing/conditional_pair.md), and
 [performance](docs/benchmarks/conditional_pair.md).
+
+## Self-information and surprisal
+
+Run `cargo run --locked --example surprisal` and
+`python3 scripts/reference_surprisal.py --check`. The 3,101 fixtures evaluate
+`log2(1/p)` and `log2(n/c)` from exact rationals with 100-digit Decimal
+logarithms, including every power of two down to 2^-1074, values just below one,
+invalid probabilities and extreme count imbalance. Preserve rejection without
+clamping, `-0.0` as zero, positive zero at certainty, `+inf` for impossible or
+unobserved outcomes and the exact-complement path for majority counts. Retain the
+Shannon-mean, monotonicity, dyadic and additivity properties and allocation-free
+checks. Run `python3 scripts/fuzz_campaign.py --target surprisal --runs 100000`,
+then `python3 scripts/benchmark_surprisal.py` and
+`python3 scripts/measure_memory.py --surprisal` sequentially. Historical
+conditional-pair and mutual workloads must remain intact. See
+[verification](docs/references/surprisal.md), [fuzzing](docs/fuzzing/surprisal.md),
+and [performance](docs/benchmarks/surprisal.md).

@@ -3033,6 +3033,21 @@ complete examples, references, fuzzing, performance, review, commit and push.
 Self-information/surprisal, KL and subsequent proposed matrix items remain
 separate increments.
 
+**v0.2 completion increments (2026-12-02, owner-authorized):** implement the
+four remaining v0.2 items as separately validated and committed increments, in
+this order. (1) `self_information(p)` in bits for finite `p` in [0,1], `p=0`
+giving +∞ and `p=1` positive zero, rejecting other inputs; `surprisal(symbol,
+distribution)` from exact counts, +∞ for an unobserved byte and an error for an
+empty distribution. (2) `kl_divergence(p,q)` as D(P‖Q) with the reference law
+first, +∞ when P observes a byte Q does not, no smoothing. (3)
+`hellinger_distance` with the 1/√2 normalization, range [0,1]. (4)
+`pointwise_mutual_information` for one byte pair of an aligned joint law, −∞
+for a pair that never co-occurs although both bytes occur, and an error when a
+queried byte is absent from its coordinate. Each needs the full documentation,
+independent reference, example, fuzz, measurement and review workflow. Smoothed
+KL, PMI normalizations, surprisal aggregates and later matrix items remain
+deferred.
+
 
 
 Do not develop in the order that sounds most exciting.

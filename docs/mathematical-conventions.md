@@ -445,3 +445,16 @@ contribute zero, while nonempty groups receive their empirical frequency weights
 The quantity is generally asymmetric and bounded by H(X), mathematically at
 most 8 bits. See [the definition](entropy/conditional.md); this is separate from
 next-byte conditional entropy by sequence order.
+
+## Self-information and surprisal
+
+`information::self_information(p)` is `-log2(p)` in bits for finite p in
+`[0, 1]`. NaN, infinities, negative values and values above one return
+`InvalidProbability`; nothing is clamped. Zero, including `-0.0`, returns
+`+inf` and one returns positive zero. `information::surprisal(b, d)` is
+`-log2(c_b/n)` for byte count c_b and sample size n of an empirical byte law:
+an empty law returns `EmptyDistribution`, an unobserved byte `+inf`, a byte
+observed every time positive zero. Shannon entropy equals the probability-weighted
+mean surprisal over observed bytes. No smoothing, pseudo-counts or sequence
+aggregates (mean, total or maximum surprisal) are implied. See
+[the definition](information/surprisal.md).
