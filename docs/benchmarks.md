@@ -96,6 +96,41 @@ and confidence intervals are retained in the CSV.
 Allocation checks passed in debug and release: **zero heap allocation calls**
 for the checked paths at every tested size from 0 B to 10 MiB.
 
+## Stable evaluation
+
+Shannon now skips zero counts by integer test, takes a majority symbol's
+logarithm from its exact integer complement, and sums with Kahan compensation
+(see [numerical behavior](numerical-behavior.md)). The tables above remain the
+original direct-formula baseline. Before adoption, the same workloads were
+remeasured back to back: HEAD `850b677` in a separate worktree as Criterion
+baseline `before`, then the change against it, in one shared target directory.
+
+- Run date: 2026-12-02; Intel Core i7-13700HX; x86_64 Linux 6.8.0-149-generic.
+- rustc 1.90.0 (`1159e78c4`), Criterion 0.7.0, same settings as above.
+- Filter: distribution reuse, plus byte inputs of 16 B–1 KiB and 64 KiB.
+
+Point estimates in nanoseconds; both 95% intervals are in
+[the comparison CSV](benchmarks/shannon-stable.csv).
+
+| Case | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| reuse, constant | 215.7 | 73.0 | −66% |
+| reuse, skewed | 225.7 | 74.6 | −67% |
+| reuse, uniform | 1475.5 | 1652.8 | +12% |
+| reuse, mixed | 1481.9 | 1671.0 | +13% |
+| bytes, mixed 16 B | 298.3 | 174.8 | −41% |
+| bytes, uniform 256 B | 1541.5 | 1755.1 | +14% |
+| bytes, uniform 1 KiB | 1664.9 | 1999.3 | +20% |
+| bytes, mixed 64 KiB | 14605.1 | 15668.4 | +7% |
+| bytes, constant 64 KiB | 97658.6 | 97392.3 | −0% |
+
+Sparse laws are two to three times faster because absent bytes no longer cost
+a division. Laws observing most of the 256 bytes pay roughly 170–330 ns more
+per evaluation for the complement branch and compensated sum; at 64 KiB and
+above, counting dominates and differences are within run-to-run variation. The
+accuracy gain (a 2.3% error removed at extreme imbalance) and one shared kernel
+across all count-based entropies were judged worth that fixed cost.
+
 Optional compression has a [latency and memory baseline](benchmarks/compression.md)
 covering complete fresh zlib streams, with input buffers outside timing and
 operation heap measurement. Default consumers do not enable this backend.

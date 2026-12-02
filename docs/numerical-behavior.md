@@ -6,18 +6,26 @@ in `f64`; larger integers can round. Checked count-array construction allows
 testing large totals without allocating corresponding sequences. On narrower
 targets the count range is limited by `usize`.
 
-Shannon sums `-p * p.log2()` for positive probabilities, in ascending byte order,
-starting at positive zero. At most 256 terms are added with ordinary sequential
-summation. There is no subtraction of large nearly equal entropy expressions.
-The baseline intentionally uses the direct formula; compensated summation or
-other changes need evidence from accuracy/performance measurements.
+Shannon sums `-p * log2(p)` for positive counts, in ascending byte order,
+starting at positive zero, with Kahan-compensated summation of at most 256 terms.
+For a majority count `c > n/2`, the logarithm is evaluated from the exact integer
+complement as `ln_1p(-(n-c)/n)/ln(2)`; other terms use `log2(c/n)` directly.
+There is no subtraction of large nearly equal entropy expressions.
 
-At extreme imbalance, a majority probability can round to one. The very small
-minority probabilities remain positive, but relative accuracy of tiny entropies
-is limited. Absolute `1e-12`-bit agreement is the test criterion; this is not a
-relative-error guarantee. Counts remain available for future higher-precision
-work. Probabilities derived from representable `usize` counts do not underflow
-to zero for positive counts on supported 32/64-bit targets.
+The original baseline used the direct formula with ordinary summation. At extreme
+imbalance its majority probability rounded to one and that term vanished: with
+counts `2^60-1` and `1`, it returned `5.204e-17` bits against the true
+`5.329e-17` (about 2.3% low). The stable evaluation keeps that contribution and
+meets a `1e-12` relative check against the analytic expansion
+`e*(60+1/ln(2))`, `e=2^-60` (regression in `tests/canonical.rs`). Its cost was
+measured before adoption; see [the Shannon benchmark notes](benchmarks.md#stable-evaluation).
+Absolute `1e-12`-bit agreement remains the fixture criterion. Probabilities
+derived from representable `usize` counts do not underflow to zero for positive
+counts on supported 32/64-bit targets.
+
+Block, joint and conditional entropy and normalized statistical complexity share
+this kernel. Single-byte reuse through `block_entropy_distribution` and order-zero
+`conditional_entropy_order_distribution` therefore agrees bit for bit with Shannon.
 
 For nonempty data the mathematical bound is `0 <= H <= log2(support) <= 8`.
 Floating-point summation can slightly exceed the theoretical upper bound;
@@ -49,8 +57,8 @@ different symbol labels and frequencies and both API entry points. Run
 ## Rényi entropy
 
 Exact orders zero and one delegate to Hartley and Shannon, including their
-rounding behavior. In particular, Shannon's existing relative-accuracy limitation
-at extreme imbalance also applies at exact order one. Empty and singleton support
+rounding behavior. In particular, exact order one inherits Shannon's
+complementary-count evaluation at extreme imbalance. Empty and singleton support
 return positive zero. No tolerance changes the selected order or clamps output.
 
 For `t = alpha - 1` with `0 < |t| <= 0.25`, use the identity
@@ -231,9 +239,9 @@ Fixtures therefore require `abs(actual - reference) * log2(base) <= 1e-12`, an
 absolute tolerance in equivalent bits. For nonzero fixtures whose count totals
 are at most `2^53`, relative error must also be at most `1e-12`. These are bounded
 test acceptance criteria, not universal guarantees. Very imbalanced larger
-count tables retain the existing Shannon limitation: rounding the dominant
-probability to one loses that symbol's small entropy contribution. Unit
-conversion cannot recover it. The underlying counts remain exact.
+count tables inherit Shannon's complementary-count evaluation, which keeps a
+dominant symbol's small contribution when its probability rounds to one. The
+underlying counts remain exact.
 
 ## Total variation distance
 
@@ -283,16 +291,16 @@ relative error for tiny values, so the high-precision fixtures remain necessary.
 
 The normalized JS statistical-complexity API retains complementary counts when
 evaluating a majority entropy term and reuses exact count differences for JS.
-This preserves small positive results near certainty and uniformity. It leaves
-standalone Shannon behavior unchanged. See [the regression and reference checks](references/statistical_complexity.md).
+This preserves small positive results near certainty and uniformity. The
+entropy factor is the shared Shannon evaluation. See [the regression and reference checks](references/statistical_complexity.md).
 
 ## Block entropy
 
 The block distribution API accumulates `-p*log2(p)` with compensated summation;
 for a majority count it computes the logarithm from the integer complement
 using `ln_1p`. Counts remain exact before conversion, including the complement.
-Empty/single-outcome laws return positive zero. The n=1 byte path reuses existing
-Shannon evaluation and can differ from reuse in final rounding bits. No clamping
+Empty/single-outcome laws return positive zero. The n=1 byte path reuses
+Shannon, which shares this kernel, so both paths agree bit for bit. No clamping
 or smoothing is applied. The 100-digit independent fixtures use `1e-12` absolute
 bit tolerance, a validation threshold rather than a universal error guarantee.
 See [details](entropy/block.md) and [references](references/block_entropy.md).
@@ -305,7 +313,7 @@ in an entropy difference and enforces matching boundaries. A fixed 256-count
 buffer suffices for each context. Deterministic contexts contribute exact zero;
 other terms use compensated summation and complementary integer counts with
 `ln_1p` for majority successors. Results are not clamped. Order zero delegates
-to Shannon; reuse can differ in final rounding. The 2,419 Decimal references
+to Shannon; reuse agrees with it bit for bit. The 2,419 Decimal references
 use absolute `1e-12` bit tolerance and a rare-transition analytic test also
 checks relative error. See [the metric](entropy/conditional_order.md).
 

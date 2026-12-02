@@ -1,5 +1,5 @@
 use crate::distribution::{JointDistribution, LengthMismatch, joint_probabilities};
-use std::f64::consts::LN_2;
+use crate::numeric::{CompensatedSum, log2_ratio};
 
 #[doc = include_str!("../../docs/entropy/conditional.md")]
 ///
@@ -45,31 +45,22 @@ pub fn conditional_entropy_distribution(distribution: &JointDistribution) -> f64
     let counts = distribution.counts();
     let marginal = counts.marginal_y();
     let total = counts.total();
-    let mut sum = 0.0;
-    let mut correction = 0.0;
+    let mut sum = CompensatedSum::default();
     for ((_, b), count) in counts.counts() {
         let given_total = marginal.count(b);
         if count == given_total {
             // X is certain for this Y, even when other Y groups are uncertain.
             continue;
         }
-        let term = conditional_term(count, given_total, total) - correction;
-        let next = sum + term;
-        correction = (next - sum) - term;
-        sum = next;
+        sum.add(conditional_term(count, given_total, total));
     }
-    sum
+    sum.value()
 }
 
 // Private positive counts obey count < given_total <= total. Keep the integer
 // complement before conversion so a nearly certain conditional event survives.
 fn conditional_term(count: usize, given_total: usize, total: usize) -> f64 {
-    let log = if count > given_total / 2 {
-        (-((given_total - count) as f64 / given_total as f64)).ln_1p() / LN_2
-    } else {
-        (count as f64 / given_total as f64).log2()
-    };
-    -(count as f64 / total as f64) * log
+    -(count as f64 / total as f64) * log2_ratio(count, given_total)
 }
 
 #[cfg(test)]

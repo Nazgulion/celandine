@@ -106,9 +106,9 @@ error is magnified by `1/log2(base)` near one; a universal `1e-12` tolerance in
 every selected unit would be inappropriate. Parameter rounding near one is also
 significant: if a caller's expression rounds to exactly one, it is rejected.
 
-The underlying probability conversion and summation are unchanged, including
-limited relative accuracy at extreme count imbalance above `2^53`. Conversion
-does not restore information lost there. Independent fixtures use a `1e-12`
+The underlying Shannon evaluation, including its complementary-count handling
+of a dominant symbol at extreme imbalance, is reused unchanged; conversion only
+rescales it. Independent fixtures use a `1e-12`
 absolute tolerance after conversion back to bit scale; fixtures with total counts at most `2^53` also
 require `1e-12` relative accuracy. Neither is a universal platform error bound.
 Counts remain available for callers needing another numerical method.

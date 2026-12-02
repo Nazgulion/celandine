@@ -1,5 +1,6 @@
 use super::{hartley_entropy_distribution, shannon_distribution};
 use crate::distribution::Distribution;
+use crate::numeric::{compensated_sum, ln_ratio};
 use std::f64::consts::LN_2;
 use std::fmt;
 
@@ -54,29 +55,6 @@ fn validate_order(alpha: f64) -> Result<(), InvalidRenyiOrder> {
     }
 }
 
-// Natural logarithm of an exact count ratio, with 0 < numerator <= denominator.
-// Subtract before conversion to retain a tiny complement near probability one.
-fn log_ratio(numerator: usize, denominator: usize) -> f64 {
-    if numerator > denominator / 2 {
-        (-((denominator - numerator) as f64 / denominator as f64)).ln_1p()
-    } else {
-        (numerator as f64 / denominator as f64).ln()
-    }
-}
-
-// Kahan summation in deterministic byte order, without an intermediate vector.
-fn compensated_sum(terms: impl Iterator<Item = f64>) -> f64 {
-    let mut sum = 0.0;
-    let mut correction = 0.0;
-    for term in terms {
-        let adjusted = term - correction;
-        let next = sum + adjusted;
-        correction = (next - sum) - adjusted;
-        sum = next;
-    }
-    sum
-}
-
 fn evaluate(d: &Distribution, alpha: f64) -> f64 {
     if alpha == 0.0 {
         return hartley_entropy_distribution(d);
@@ -91,7 +69,7 @@ fn evaluate(d: &Distribution, alpha: f64) -> f64 {
     if maximum == total {
         return 0.0; // Includes both empty and singleton support.
     }
-    let log_maximum = log_ratio(maximum, total);
+    let log_maximum = ln_ratio(maximum, total);
     let minimum_entropy = -log_maximum / LN_2;
     if alpha == f64::INFINITY {
         return minimum_entropy;
@@ -106,7 +84,7 @@ fn evaluate(d: &Distribution, alpha: f64) -> f64 {
                 .iter()
                 .copied()
                 .filter(|&c| c > 0)
-                .map(|c| (c as f64 / total as f64) * (t * log_ratio(c, total)).exp_m1()),
+                .map(|c| (c as f64 / total as f64) * (t * ln_ratio(c, total)).exp_m1()),
         );
         return -delta.ln_1p() / t / LN_2;
     }
@@ -117,7 +95,7 @@ fn evaluate(d: &Distribution, alpha: f64) -> f64 {
             .iter()
             .enumerate()
             .filter(|&(i, &c)| c > 0 && i != maximum_index)
-            .map(|(_, &c)| (alpha * log_ratio(c, maximum)).exp()),
+            .map(|(_, &c)| (alpha * ln_ratio(c, maximum)).exp()),
     );
     let log_scaled_sum = tail.ln_1p();
     if alpha > 1.0 {

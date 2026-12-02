@@ -1,5 +1,6 @@
 use super::EmptyDistribution;
 use crate::distribution::Distribution;
+use crate::numeric::CompensatedSum;
 use std::f64::consts::LN_2;
 
 #[doc = include_str!("../../docs/divergence/jensen_shannon.md")]
@@ -42,8 +43,8 @@ pub fn jensen_shannon_divergence_distribution(
     let n = p.sample_size() as u128;
     let m = q.sample_size() as u128;
     let denominator = (n * m) as f64;
-    let mut sum = 0.0;
-    let mut correction = 0.0;
+    // Compensated summation of nonnegative per-symbol contributions.
+    let mut sum = CompensatedSum::default();
     let mut overlap = false;
     for (&a, &b) in p.histogram().counts().iter().zip(q.histogram().counts()) {
         overlap |= a > 0 && b > 0;
@@ -56,14 +57,9 @@ pub fn jensen_shannon_divergence_distribution(
         }
         let mass = left as f64 + right as f64;
         let delta = left.abs_diff(right) as f64 / mass;
-        let term = (0.5 * mass / denominator) * binary_gap(delta);
-        // Compensated summation of nonnegative per-symbol contributions.
-        let adjusted = term - correction;
-        let next = sum + adjusted;
-        correction = (next - sum) - adjusted;
-        sum = next;
+        sum.add((0.5 * mass / denominator) * binary_gap(delta));
     }
-    Ok(if overlap { sum } else { 1.0 })
+    Ok(if overlap { sum.value() } else { 1.0 })
 }
 
 // 1 - binary entropy((1+d)/2), evaluated without entropy cancellation.

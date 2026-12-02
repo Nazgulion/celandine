@@ -1,5 +1,6 @@
 use super::shannon_distribution;
 use crate::distribution::Distribution;
+use crate::numeric::{compensated_sum, ln_ratio};
 use std::f64::consts::LN_2;
 use std::fmt;
 
@@ -68,30 +69,26 @@ fn evaluate(d: &Distribution, q: f64) -> f64 {
     }
     let total = d.sample_size();
     let t = q - 1.0;
-    let mut sum = 0.0;
-    let mut correction = 0.0;
-    for &count in d.histogram().counts().iter().filter(|&&c| c > 0) {
-        let p = count as f64 / total as f64;
-        // Subtract exact counts first to preserve a small complement near one.
-        let log_p = if count > total / 2 {
-            (-((total - count) as f64 / total as f64)).ln_1p()
-        } else {
-            p.ln()
-        };
-        let term = if q < 0.5 && count <= total / 2 {
-            // Near zero, p * exp((q-1)*ln(p)) amplifies log/exp roundoff for
-            // rare symbols. Direct p^q is accurate here; p<=1/2 and q<1/2
-            // keep p^q-p away from cancellation relative to p^q.
-            p - (q * log_p).exp()
-        } else {
-            // Keep expm1 near one and for a dominant p whose ratio rounds to 1.
-            -p * (t * log_p).exp_m1()
-        };
-        let adjusted = term - correction;
-        let next = sum + adjusted;
-        correction = (next - sum) - adjusted;
-        sum = next;
-    }
+    let sum = compensated_sum(
+        d.histogram()
+            .counts()
+            .iter()
+            .filter(|&&c| c > 0)
+            .map(|&count| {
+                let p = count as f64 / total as f64;
+                // Subtract exact counts first to preserve a small complement near one.
+                let log_p = ln_ratio(count, total);
+                if q < 0.5 && count <= total / 2 {
+                    // Near zero, p * exp((q-1)*ln(p)) amplifies log/exp roundoff for
+                    // rare symbols. Direct p^q is accurate here; p<=1/2 and q<1/2
+                    // keep p^q-p away from cancellation relative to p^q.
+                    p - (q * log_p).exp()
+                } else {
+                    // Keep expm1 near one and for a dominant p whose ratio rounds to 1.
+                    -p * (t * log_p).exp_m1()
+                }
+            }),
+    );
     // Scale after summation to retain contributions before large-order division.
     sum / t / LN_2
 }

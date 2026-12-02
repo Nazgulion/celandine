@@ -2,6 +2,19 @@
 
 ## Unreleased — entropy, distance, sequence, and compression foundations
 
+- Make `shannon`/`shannon_distribution` keep a near-certain symbol's
+  contribution via its exact integer complement, with compensated summation.
+  Counts `[2^60-1, 1]` previously lost about 2.3% of the entropy. Rényi order
+  one, Tsallis q=1 and explicit-base Shannon inherit the fix. Sparse laws are
+  2–3x faster; full-support laws about 12–20% slower (measured, documented).
+- Share one private numeric kernel across all count-based entropies, mutual
+  information and Jensen–Shannon. Single-byte block entropy and order-zero
+  conditional reuse now agree with Shannon bit for bit (regression-tested).
+- `subword_complexity_profile` `count()` is now O(1) and `last()` evaluates only
+  the final length; both previously evaluated every entry. Block-entropy and
+  subword profiles share one lazy iterator implementation.
+- Restructure crate-level and `complexity` module documentation by module.
+
 - Add aligned-pair `conditional_entropy(x,y)` and reusable joint-law evaluation
   of H(X|Y), with explicit direction, group weighting, stable near-certainty
   arithmetic and allocation-free reuse. Preserve length errors and empty zeros.

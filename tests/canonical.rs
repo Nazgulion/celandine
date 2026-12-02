@@ -31,6 +31,48 @@ fn canonical_entropies() {
     }
 }
 
+// Regression: the direct `-p*log2(p)` sum rounded the majority probability
+// (2^60-1)/2^60 to one, dropping that term and understating H by about 2.3%.
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn near_certain_majority_keeps_its_contribution() {
+    let n = 1usize << 60;
+    let mut counts = [0; 256];
+    counts[0] = n - 1;
+    counts[1] = 1;
+    let d = Distribution::from_counts(ByteHistogram::try_from_counts(counts).unwrap());
+    // With e = 1/n: H = -e*log2(e) - (1-e)*log2(1-e) = 60e + e/ln(2) - O(e^2).
+    let e = 1.0 / n as f64;
+    let expected = e * (60.0 + 1.0 / std::f64::consts::LN_2);
+    let actual = shannon_distribution(&d);
+    assert!(
+        (actual - expected).abs() <= expected * TOLERANCE,
+        "{actual:e} vs {expected:e}"
+    );
+}
+
+#[test]
+fn byte_reuse_paths_agree_bit_for_bit() {
+    use celandine::distribution::ngram_probabilities;
+    use celandine::entropy::{block_entropy_distribution, conditional_entropy_order_distribution};
+    for input in [
+        b"".as_slice(),
+        b"A",
+        b"AAAB",
+        b"ABCABCABC",
+        b"0123456789",
+        &(0..=255).collect::<Vec<u8>>(),
+    ] {
+        let expected = shannon(input).to_bits();
+        let singles = ngram_probabilities(input, 1).unwrap();
+        assert_eq!(block_entropy_distribution(&singles).to_bits(), expected);
+        assert_eq!(
+            conditional_entropy_order_distribution(&singles).to_bits(),
+            expected
+        );
+    }
+}
+
 #[test]
 fn empty_state_is_explicit_and_zero_is_positive() {
     let d = Distribution::from_bytes(b"");

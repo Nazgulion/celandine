@@ -302,6 +302,19 @@ fn main() {
         0,
         "exhausted profile skipping allocated"
     );
+    // Regression: the default count/last consumed every entry, building a
+    // count table for each length n=2..L-1 (O(L^3 log L) for full profiles).
+    // Only the final length-L entry may be evaluated, and it needs no table.
+    assert_eq!(
+        subword_complexity_profile(black_box(data)).count(),
+        data.len() + 1
+    );
+    assert_eq!(subword_complexity_profile(black_box(data)).last(), Some(1));
+    assert_eq!(
+        ALLOCATIONS.load(Ordering::Relaxed) - before,
+        0,
+        "profile count/last evaluated discarded lengths"
+    );
     for size in [
         0, 1, 16, 64, 256, 1024, 4096, 16384, 65536, 1048576, 10485760,
     ] {

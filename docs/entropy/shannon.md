@@ -83,8 +83,11 @@ memory. `shannon_distribution` takes `O(256)` time with `O(1)` additional storag
 
 ## Numerical notes
 
-Uses `f64`, direct probability division, and sequential summation in byte order.
-Counts above `2^53` may round on conversion to `f64`. No smoothing,
+Uses `f64` and Kahan-compensated summation in byte order. A majority symbol
+(`c > n/2`) takes its logarithm from the exact integer complement `n-c` via
+`ln_1p`, so its contribution survives even when `c/n` rounds to one; other
+terms use `log2(c/n)` directly. Counts above `2^53` may round on conversion
+to `f64`. See [numerical behavior](../numerical-behavior.md). No smoothing,
 renormalization, or range clamping occurs. Tests use `1e-12` bits absolute
 tolerance, not a universal error guarantee. Repeated calls are deterministic
 within a binary/runtime; different platform `log2` implementations can differ.

@@ -1,42 +1,35 @@
 //! Information-theoretic measures for finite discrete byte sequences.
 //!
-//! Provides allocation-free byte counting, reusable empirical distributions,
-//! and Shannon, Hartley, Rényi, collision, and min-entropy in bits per symbol.
-//! Tsallis entropy uses a fixed scale agreeing with Shannon at order one.
-//! Shannon also accepts explicit logarithm bases greater than one through
-//! [`entropy::shannon_with_base`] and [`entropy::shannon_distribution_with_base`].
-//! Entropy of empty input returns zero by convention. No source model is assumed.
-//! [`divergence::total_variation_distance`] compares byte frequencies in two
-//! nonempty samples, returning a dimensionless distance in `[0, 1]`.
-//! Equal-weight [`divergence::jensen_shannon_divergence`] compares them through
-//! a mixture in bits; [`divergence::jensen_shannon_distance`] returns its square root.
-//! Overlapping byte n-grams are available through [`transforms::ngrams`], with
-//! count-backed n-gram distributions in [`distribution`].
-//! [`distribution::JointDistribution`] retains aligned byte pairs and both marginals.
-//! [`entropy::joint_entropy`] measures their combined uncertainty in bits per pair.
-//! [`entropy::conditional_entropy`] measures first-coordinate uncertainty given
-//! the second aligned byte, with allocation-free joint-law reuse.
-//! [`information::mutual_information`] measures their shared information in bits per pair.
-//! [`entropy::block_entropy`] measures their Shannon entropy in bits per block.
-//! [`entropy::block_entropy_profile`] lazily evaluates a bounded range of block lengths.
-//! [`entropy::conditional_entropy_order`] measures next-byte uncertainty given
-//! preceding context, using matched observations and bits per predicted byte.
-//! [`transforms::windows`] borrows complete windows at a positive byte width and
-//! stride, with exact length, reverse traversal and constant-time skips.
-//! [`transforms::blocks`] yields adjacent complete blocks with an inspectable tail.
-//! [`complexity::subword_complexity`] counts distinct contiguous blocks exactly;
-//! [`complexity::subword_complexity_profile`] lazily covers lengths zero through L.
-//! [`complexity::lz76_complexity`] counts exhaustive LZ76 production phrases
-//! with overlapping copies and a counted final suffix, without heap allocation.
-//! [`complexity::Lz76Summary`] reuses one parse for phrase density and explicit
-//! asymptotic normalization; the latter can exceed one on finite inputs.
-//! [`complexity::normalized_jensen_shannon_complexity`] combines normalized byte
-//! entropy and departure from uniformity on a caller-declared alphabet.
-//! [`compression`] measures complete encoded byte lengths and ratios through a
-//! dependency-free compressor interface, including ordered normalized compression
-//! distance with inspectable component sizes; `compression-deflate` enables fixed zlib.
-//! Extraction borrows
-//! the input without allocation; n-gram count tables allocate tree storage.
+//! Every measure is empirical: it describes the observed bytes, not an unknown
+//! source, and no source model is assumed. Entropies are in bits unless a base
+//! is chosen explicitly; entropy of empty input is zero by convention. Most
+//! measures have a byte-slice form and a `_distribution` form that reuses
+//! counts, so several metrics can share one pass over the input.
+//!
+//! - [`distribution`]: exact byte histograms ([`distribution::ByteHistogram`]),
+//!   empirical probabilities ([`distribution::Distribution`]), overlapping
+//!   n-gram counts and probabilities, and aligned byte-pair laws
+//!   ([`distribution::JointDistribution`]) with exact marginals.
+//! - [`entropy`]: Shannon (with [`entropy::shannon_with_base`] for other units),
+//!   Hartley, Rényi, collision, min-entropy and Tsallis entropy per byte;
+//!   [`entropy::block_entropy`] per overlapping n-byte block, with a lazy
+//!   [`entropy::block_entropy_profile`]; [`entropy::joint_entropy`] and
+//!   [`entropy::conditional_entropy`] per aligned pair; and
+//!   [`entropy::conditional_entropy_order`] per byte given its preceding context.
+//! - [`information`]: [`information::mutual_information`] of aligned pairs.
+//! - [`divergence`]: total variation distance, and Jensen–Shannon divergence
+//!   and its square-root distance, between two nonempty byte samples.
+//! - [`complexity`]: subword complexity and its profile, LZ76 phrase counts and
+//!   explicit normalizations (which can exceed one on finite inputs), and
+//!   normalized Jensen–Shannon statistical complexity on a declared alphabet.
+//! - [`compression`]: complete compressed lengths, compression ratios and
+//!   ordered normalized compression distance through a dependency-free
+//!   [`compression::Compressor`] trait; `compression-deflate` enables fixed zlib.
+//! - [`transforms`]: borrowed overlapping n-grams, strided windows and adjacent
+//!   fixed blocks with an inspectable tail.
+//!
+//! Single-byte entropies, distribution comparisons and transforms allocate no
+//! heap memory; n-gram and joint count tables allocate storage for observed keys.
 //!
 //! ```
 //! use celandine::distribution::Distribution;
@@ -59,3 +52,6 @@ pub mod divergence;
 pub mod entropy;
 pub mod information;
 pub mod transforms;
+
+mod numeric;
+mod profile;

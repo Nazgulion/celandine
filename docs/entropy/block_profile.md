@@ -92,6 +92,6 @@ make a fully consumed profile cheap.
 
 Every entry agrees bit-for-bit with the scalar byte API at that length. That
 API uses exact integer counts, rounded f64 probabilities and compensated
-summation for n>1, with its existing Shannon path for n=1. Independent 100-digit
+summation; n=1 delegates to Shannon, which shares that evaluation. Independent 100-digit
 profile fixtures use `1e-12` absolute bit tolerance, a test threshold rather
 than a universal error guarantee. No normalization or clamping is added.

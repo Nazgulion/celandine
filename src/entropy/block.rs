@@ -1,4 +1,5 @@
 use crate::distribution::{NgramDistribution, ngram_probabilities};
+use crate::numeric::entropy_bits;
 use crate::transforms::InvalidNgramLength;
 
 #[doc = include_str!("../../docs/entropy/block.md")]
@@ -44,21 +45,6 @@ pub fn block_entropy_distribution(distribution: &NgramDistribution<'_>) -> f64 {
     if distribution.support_size() <= 1 {
         return 0.0;
     }
-    let total = distribution.sample_size();
-    let mut sum = 0.0;
-    let mut correction = 0.0;
-    for (_, count) in distribution.counts().counts() {
-        let p = count as f64 / total as f64;
-        // Preserve the majority contribution even when p rounds to one.
-        let log = if count > total / 2 {
-            (-((total - count) as f64 / total as f64)).ln_1p() / std::f64::consts::LN_2
-        } else {
-            p.log2()
-        };
-        let term = -p * log - correction;
-        let next = sum + term;
-        correction = (next - sum) - term;
-        sum = next;
-    }
-    sum
+    let counts = distribution.counts().counts().map(|(_, count)| count);
+    entropy_bits(counts, distribution.sample_size())
 }

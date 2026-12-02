@@ -74,8 +74,8 @@ use substantial memory. The `n=1` path takes `O(L+256)` time and no heap;
 The distribution API takes `O(k)` time, `O(1)` additional storage and no new
 heap allocation. Counts stay exact in `usize`; conversion above `2^53` can round.
 It uses compensated summation and `ln_1p` on the majority's complement to reduce
-rounding near probability one. The byte `n=1` path retains existing Shannon
-rounding, so distribution reuse may differ in the last few bits. Independent
+rounding near probability one. The byte `n=1` path delegates to Shannon, which
+shares this evaluation, so distribution reuse agrees bit for bit. Independent
 100-digit fixtures use absolute tolerance `1e-12` bits; this is a test tolerance,
 not a universal error bound for arbitrary hardware or inputs. No result is clamped.
 

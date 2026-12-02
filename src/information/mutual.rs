@@ -1,4 +1,5 @@
 use crate::distribution::{JointDistribution, LengthMismatch, joint_probabilities};
+use crate::numeric::CompensatedSum;
 use std::f64::consts::LN_2;
 
 #[doc = include_str!("../../docs/information/mutual.md")]
@@ -43,22 +44,18 @@ pub fn mutual_information_distribution(distribution: &JointDistribution) -> f64 
     let n = counts.total() as u128;
     let n_squared = n * n;
     let mut observed_product = 0u128;
-    let mut sum = 0.0;
-    let mut correction = 0.0;
+    let mut sum = CompensatedSum::default();
     for ((a, b), c) in counts.counts() {
         // usize is at most 64 bits on supported targets; products fit u128.
         let joint = c as u128 * n;
         let product = mx.count(a) as u128 * my.count(b) as u128;
         observed_product += product;
-        let term = divergence_term(joint, product) - correction;
-        let next = sum + term;
-        correction = (next - sum) - term;
-        sum = next;
+        sum.add(divergence_term(joint, product));
     }
     // Absent joint cells contribute q. Their total product mass is exact, and
     // summing it avoids visiting all 65,536 possible pairs or querying the tree.
-    let missing = (n_squared - observed_product) as f64;
-    let result = (sum + (missing - correction)) / n_squared as f64 / LN_2;
+    sum.add((n_squared - observed_product) as f64);
+    let result = sum.value() / n_squared as f64 / LN_2;
     if result == 0.0 { 0.0 } else { result }
 }
 

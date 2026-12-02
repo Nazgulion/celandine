@@ -1,5 +1,6 @@
 use crate::distribution::{ByteHistogram, Distribution};
 use crate::divergence::jensen_shannon_divergence_distribution;
+use crate::entropy::shannon_distribution;
 use std::{f64::consts::LN_2, fmt};
 
 /// An invalid domain for normalized Jensen–Shannon statistical complexity.
@@ -93,7 +94,7 @@ pub fn normalized_jensen_shannon_complexity_distribution(
     let k = alphabet_size as f64;
     // J(delta,U_K), algebraically rearranged to avoid subtracting large logs.
     let maximum = 1.0 - 0.5 * (k.log2() / k + (1.0 + 1.0 / k) * (1.0 / k).ln_1p() / LN_2);
-    Ok((stable_entropy(distribution) / k.log2()) * (divergence / maximum))
+    Ok((shannon_distribution(distribution) / k.log2()) * (divergence / maximum))
 }
 
 fn validate_alphabet(size: usize) -> Result<(), StatisticalComplexityError> {
@@ -102,28 +103,4 @@ fn validate_alphabet(size: usize) -> Result<(), StatisticalComplexityError> {
     } else {
         Ok(())
     }
-}
-
-// Preserve the majority contribution when count/total rounds to one. Keep this
-// evaluation local: the standalone Shannon API retains its existing behavior.
-fn stable_entropy(distribution: &Distribution) -> f64 {
-    let total = distribution.sample_size();
-    let mut sum = 0.0;
-    let mut correction = 0.0;
-    for &count in distribution.histogram().counts() {
-        if count == 0 {
-            continue;
-        }
-        let p = count as f64 / total as f64;
-        let log = if count > total / 2 {
-            (-((total - count) as f64 / total as f64)).ln_1p() / LN_2
-        } else {
-            p.log2()
-        };
-        let adjusted = -p * log - correction;
-        let next = sum + adjusted;
-        correction = (next - sum) - adjusted;
-        sum = next;
-    }
-    sum
 }

@@ -75,7 +75,7 @@ Empty input returns positive zero by project convention for valid orders and
 has no empirical probability law. Constant input returns positive zero. At
 `q=0`, only observed support counts: `S_0=(k-1)/ln(2)` for `k>0`. Zero-count
 symbols never contribute, so `0^0` is not evaluated. At exact `q=1`, return the
-existing Shannon calculation. Near-one values keep their supplied order.
+Shannon calculation. Near-one values keep their supplied order.
 
 ## Computational complexity
 
@@ -95,7 +95,7 @@ suffer severe subtraction cancellation in that region. The order is unchanged.
 Compensated summation uses deterministic byte order. The numerator is summed
 before division by `t` and `ln(2)`, retaining small contributions before final
 scaling. Large negative exponents may saturate `expm1` to minus one; final values may be subnormal.
-At exact one, Shannon's documented relative-accuracy limitation is inherited.
+At exact one, Shannon's complementary-count evaluation is inherited.
 Tests use `1e-12` absolute tolerance plus relative checks on small positive values;
 these are acceptance thresholds, not universal error bounds. Cross-platform
 bitwise identity is not promised.

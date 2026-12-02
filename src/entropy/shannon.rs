@@ -1,4 +1,5 @@
 use crate::distribution::Distribution;
+use crate::numeric::entropy_bits;
 use std::fmt;
 
 /// A logarithm base that is not finite and strictly greater than one.
@@ -34,7 +35,9 @@ pub fn shannon(data: &[u8]) -> f64 {
 /// Uses `H = -sum(p * log2(p))`, skipping zero probabilities. Empty and constant
 /// samples return positive zero. The mathematical range for nonempty samples
 /// is `0..=log2(support_size)`, at most 8 bits, subject to rounding.
-/// No probabilities are normalized, smoothed, or clamped.
+/// No probabilities are normalized, smoothed, or clamped. Terms are summed with
+/// compensation, and a majority symbol's logarithm uses its exact integer
+/// complement, so its contribution survives even when `p` rounds to one.
 ///
 /// This takes `O(256)` time and `O(1)` additional space without allocating.
 /// See [`shannon`] for interpretation, numerical notes, and references.
@@ -48,10 +51,8 @@ pub fn shannon(data: &[u8]) -> f64 {
 /// assert_eq!(shannon_distribution(&distribution), 2.0);
 /// ```
 pub fn shannon_distribution(distribution: &Distribution) -> f64 {
-    distribution
-        .probabilities()
-        .filter(|&p| p > 0.0)
-        .fold(0.0, |entropy, p| entropy - p * p.log2())
+    let histogram = distribution.histogram();
+    entropy_bits(histogram.counts().iter().copied(), histogram.total())
 }
 
 #[doc = include_str!("../../docs/entropy/shannon_base.md")]

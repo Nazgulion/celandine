@@ -1,4 +1,5 @@
 use crate::distribution::{NgramDistribution, ngram_probabilities};
+use crate::numeric::{CompensatedSum, log2_ratio};
 
 #[doc = include_str!("../../docs/entropy/conditional_order.md")]
 ///
@@ -34,7 +35,7 @@ pub fn conditional_entropy_order(data: &[u8], order: usize) -> f64 {
 /// With `s` distinct n-grams of length `n`, this takes `O(s*n)` worst-case time
 /// and a fixed 256-count scratch array, without any new heap allocation. Adjacent
 /// lexicographic keys with the same prefix form a context group. No table is
-/// cloned or recounted. Order-zero reuse can differ from `shannon` in rounding.
+/// cloned or recounted. Order-zero reuse agrees bit for bit with `shannon`.
 ///
 /// ```
 /// use celandine::{distribution::ngram_probabilities, entropy::conditional_entropy_order_distribution};
@@ -50,8 +51,7 @@ pub fn conditional_entropy_order_distribution(distribution: &NgramDistribution<'
     let total = distribution.sample_size() as f64;
     let mut entries = distribution.counts().counts().peekable();
     let mut counts = [0usize; 256];
-    let mut sum = 0.0;
-    let mut correction = 0.0;
+    let mut sum = CompensatedSum::default();
     while let Some((block, count)) = entries.next() {
         let context = &block[..order];
         counts[0] = count;
@@ -72,17 +72,8 @@ pub fn conditional_entropy_order_distribution(distribution: &NgramDistribution<'
             continue;
         }
         for &count in &counts[..used] {
-            let log = if count > context_total / 2 {
-                (-((context_total - count) as f64 / context_total as f64)).ln_1p()
-                    / std::f64::consts::LN_2
-            } else {
-                (count as f64 / context_total as f64).log2()
-            };
-            let term = -(count as f64 / total) * log - correction;
-            let next = sum + term;
-            correction = (next - sum) - term;
-            sum = next;
+            sum.add(-(count as f64 / total) * log2_ratio(count, context_total));
         }
     }
-    sum
+    sum.value()
 }

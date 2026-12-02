@@ -1,11 +1,15 @@
 //! Combinatorial and statistical measures of observed finite byte sequences.
 //!
-//! Subword complexity counts distinct contiguous blocks, preserving local order.
-//! See [`subword_complexity`] for its definition, history, and limits.
-//! [`lz76_complexity`] counts phrases in an exhaustive left-to-right history.
-
-//! [`normalized_jensen_shannon_complexity`] combines normalized byte entropy
-//! with departure from uniformity on an explicit alphabet; it ignores ordering.
+//! - **Subword complexity:** [`subword_complexity`] counts distinct contiguous
+//!   blocks of one length, preserving local order; [`subword_complexity_profile`]
+//!   lazily covers every length from zero through the input length.
+//! - **LZ76:** [`lz76_complexity`] counts phrases in an exhaustive left-to-right
+//!   history. [`lz76_phrase_density`] rescales it to `c/N`, and
+//!   [`lz76_complexity_asymptotic`] to `c*log_K(N)/N` on a declared alphabet;
+//!   [`Lz76Summary`] reuses one parse for both.
+//! - **Statistical complexity:** [`normalized_jensen_shannon_complexity`]
+//!   combines normalized byte entropy with departure from uniformity on an
+//!   explicit alphabet; it ignores ordering.
 
 mod jensen_shannon;
 pub use jensen_shannon::{
@@ -20,6 +24,7 @@ mod lz76;
 pub use lz76::lz76_complexity;
 
 use crate::distribution::{ByteHistogram, ngram_counts};
+use crate::profile::LengthProfile;
 
 #[doc = include_str!("../../docs/complexity/subword.md")]
 pub fn subword_complexity(data: &[u8], n: usize) -> usize {
@@ -50,7 +55,8 @@ pub fn subword_complexity(data: &[u8], n: usize) -> usize {
 ///
 /// Construction and cloning take `O(1)` time and allocate nothing. The iterator
 /// borrows the input and computes each requested length independently; it does
-/// not cache results. Skipped lengths are not computed. Use `.take(max_n + 1)`
+/// not cache results. Skipped lengths are not computed: `count` takes `O(1)`
+/// time and `last` evaluates only the final length. Use `.take(max_n + 1)`
 /// to bound work (ensure the addition fits), or `.enumerate()` to retain lengths.
 /// Each evaluated entry has the costs of [`subword_complexity`]. Consuming the
 /// full profile has a conservative `O(L^3 log(L + 1))` worst-case time bound and
@@ -69,53 +75,5 @@ pub fn subword_complexity_profile(
 ) -> impl ExactSizeIterator<Item = usize> + DoubleEndedIterator + std::iter::FusedIterator + Clone + '_
 {
     // A valid u8 slice occupies at most isize::MAX bytes, so this endpoint fits.
-    Profile {
-        data,
-        lengths: 0..data.len() + 1,
-    }
+    LengthProfile::new(data, 0..data.len() + 1, subword_complexity)
 }
-
-// Map preserves closure side effects while skipping. This iterator skips the
-// length range first, so nth/nth_back never build tables for discarded entries.
-#[derive(Clone)]
-struct Profile<'a> {
-    data: &'a [u8],
-    lengths: std::ops::Range<usize>,
-}
-
-impl Iterator for Profile<'_> {
-    type Item = usize;
-
-    fn next(&mut self) -> Option<usize> {
-        self.lengths
-            .next()
-            .map(|n| subword_complexity(self.data, n))
-    }
-
-    fn nth(&mut self, n: usize) -> Option<usize> {
-        self.lengths
-            .nth(n)
-            .map(|n| subword_complexity(self.data, n))
-    }
-
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        self.lengths.size_hint()
-    }
-}
-
-impl DoubleEndedIterator for Profile<'_> {
-    fn next_back(&mut self) -> Option<usize> {
-        self.lengths
-            .next_back()
-            .map(|n| subword_complexity(self.data, n))
-    }
-
-    fn nth_back(&mut self, n: usize) -> Option<usize> {
-        self.lengths
-            .nth_back(n)
-            .map(|n| subword_complexity(self.data, n))
-    }
-}
-
-impl ExactSizeIterator for Profile<'_> {}
-impl std::iter::FusedIterator for Profile<'_> {}

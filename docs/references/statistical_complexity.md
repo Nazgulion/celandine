@@ -52,9 +52,9 @@ narrower machines, without asserting runtime support there.
 Initial reuse of ordinary rounded probabilities failed these checks: for
 `[usize::MAX-1, 1]` at K=2 on x86-64, it returned 3.469446951953614e-18 instead
 of about 3.547655606831908e-18. The near-certain-limit regression and the fixtures
-failed before the complementary-count entropy fix and passed afterward. The
-standalone Shannon API remains unchanged; this local evaluation has the same
-mathematical definition with better relative behavior at that boundary.
+failed before the complementary-count entropy fix and passed afterward. That
+evaluation was originally local to this metric; Shannon itself now uses the same
+complementary-count kernel, and this metric calls it directly.
 
 Seeded tests additionally check order invariance, byte-label permutation,
 repetition invariance, byte/distribution agreement, range and error precedence.
