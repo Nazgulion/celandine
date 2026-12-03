@@ -78,4 +78,6 @@ auxiliary storage without recounting or allocation.
 
 The existing `Distribution` and `ByteHistogram` provide exact validated counts.
 Arbitrary probability vectors, joint distributions, other distances, and
-sequence-order metrics are outside this increment.
+sequence-order metrics are outside this increment. The later
+[Hellinger distance](hellinger.md) bounds TV from both sides:
+`H^2 <= TV <= sqrt(2)*H*sqrt(1 - H^2/2)`.

@@ -9,7 +9,8 @@ mod peak_allocator;
 use celandine::complexity::{lz76_complexity, subword_complexity, subword_complexity_profile};
 use celandine::distribution::{ByteHistogram, Distribution, ngram_counts, ngram_probabilities};
 use celandine::divergence::{
-    jensen_shannon_distance, jensen_shannon_distance_distribution, jensen_shannon_divergence,
+    hellinger_distance, hellinger_distance_distribution, jensen_shannon_distance,
+    jensen_shannon_distance_distribution, jensen_shannon_divergence,
     jensen_shannon_divergence_distribution, kl_divergence, kl_divergence_distribution,
     total_variation_distance, total_variation_distance_distribution,
 };
@@ -224,6 +225,29 @@ fn run(operation: &str, data: &[u8], n: usize) -> (usize, usize, usize) {
             p.support_size()
         });
     }
+    if matches!(operation, "hellinger" | "hellinger_reuse") {
+        // Overlapping views of one resident input: P = data and Q = data[1..],
+        // compared in both argument orders.
+        let other = &data[data.len().min(1)..];
+        let p = Distribution::from_bytes(data);
+        let q = Distribution::from_bytes(other);
+        return peak_allocator::measure(|| {
+            if operation == "hellinger" {
+                let _ = black_box(hellinger_distance(black_box(data), black_box(other)));
+                let _ = black_box(hellinger_distance(black_box(other), black_box(data)));
+            } else {
+                let _ = black_box(hellinger_distance_distribution(
+                    black_box(&p),
+                    black_box(&q),
+                ));
+                let _ = black_box(hellinger_distance_distribution(
+                    black_box(&q),
+                    black_box(&p),
+                ));
+            }
+            p.support_size()
+        });
+    }
     if matches!(operation, "kl" | "kl_reuse") {
         // Overlapping views of one resident input; P = data and Q = data[1..] in
         // both directions, so one direction may be infinite at small sizes.
@@ -422,6 +446,9 @@ fn main() {
         assert_eq!(run("kl", b"AAAB", 1), (2, 0, 0));
         assert_eq!(run("kl", b"", 1), (0, 0, 0));
         assert_eq!(run("kl_reuse", b"AAAB", 1), (2, 0, 0));
+        assert_eq!(run("hellinger", b"AAAB", 1), (2, 0, 0));
+        assert_eq!(run("hellinger", b"", 1), (0, 0, 0));
+        assert_eq!(run("hellinger_reuse", b"AAAB", 1), (2, 0, 0));
         for op in [
             "lz76_density",
             "lz76_asymptotic",
@@ -488,6 +515,8 @@ fn main() {
             | "jensen_shannon"
             | "kl"
             | "kl_reuse"
+            | "hellinger"
+            | "hellinger_reuse"
             | "surprisal"
             | "surprisal_reuse"
             | "subword"

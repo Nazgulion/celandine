@@ -83,6 +83,7 @@ def seeds():
         if target == "total_variation":
             yield "jensen_shannon", name, data
             yield "kl", name, data
+            yield "hellinger", name, data
     for name, n, data in [
         ("zero_empty", 0, b""), ("zero_nonempty", 0, b"AB"),
         ("empty", 1, b""), ("single", 1, b"A"), ("overlap", 2, b"ABABA"),
@@ -271,6 +272,23 @@ def seeds():
         ("point_vs_uniform", [(1, 1)] + [(0, 1)] * 255),
     ]:
         yield "kl", name, b"\1" + b"".join(struct.pack("<QQ", a, b) for a, b in pairs)
+    # Hellinger: same layout as total variation; symmetric, so order is immaterial.
+    for name, left, right in [
+        ("one_point", b"A", b"AB"), ("nested", b"A", b"ABCD"),
+        ("proportional", b"AAAB", b"AAAAAABB"), ("halves", bytes(range(128)), bytes(range(256))),
+    ]:
+        yield "hellinger", name, b"\0" + struct.pack("<Q", len(left)) + left + right
+    k = 1 << 62
+    for name, pairs in [
+        ("unit_gap_62", [(k + 1, k), (k - 1, k)]),
+        ("max_rare", [(maximum - 1, maximum - 2), (1, 2)]),
+        ("max_swapped_pair", [(maximum // 2, maximum // 2 + 1), (maximum // 2 + 1, maximum // 2)]),
+        ("max_shared_unit", [(maximum - 1, 0), (1, 1), (0, maximum - 1)]),
+        ("near_disjoint", [(35529509497446834, 0), (0, 15818809734569453), (1, 1)]),
+        ("point_vs_uniform", [(1, 1)] + [(0, 1)] * 255),
+        ("missing_last", [(1, 1)] * 255 + [(1, 0)]),
+    ]:
+        yield "hellinger", name, b"\1" + b"".join(struct.pack("<QQ", a, b) for a, b in pairs)
     for name,counts in [("near_independent",[65,63,63,65]),("nonuniform_independent",[6,3,2,1]),("series_boundary",[80,48,48,80])]:
         pairs=[(0,0),(0,1),(1,0),(1,1)]
         x=b"".join(bytes([a])*c for (a,b),c in zip(pairs,counts))

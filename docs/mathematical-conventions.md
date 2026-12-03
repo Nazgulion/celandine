@@ -474,3 +474,21 @@ positive and at most `log2(m)` for comparison sample size m. `AAAB` against
 `AB` gives `(3/4)log2(3) - 1 = 0.188722` bits; `AB` against `AAAB` gives
 `0.207519`. No smoothing, pseudo-counts or symmetrization is applied; the
 plan's smoothed variant is deferred. See [the definition](divergence/kl.md).
+
+## Hellinger distance
+
+`divergence::hellinger_distance(x, y)` and
+`divergence::hellinger_distance_distribution(p, q)` return
+`H(P,Q) = (1/sqrt 2)*sqrt(sum over all 256 bytes of (sqrt p_i - sqrt q_i)^2)`
+as `Result<f64, EmptyDistribution>`. The value is dimensionless (not bits), in
+`[0, 1]`, symmetric bit for bit, and a metric. It equals `sqrt(1 - BC)` with
+the Bhattacharyya coefficient `BC = sum sqrt(p_i*q_i)`. Either empty input,
+including both, is an error. Equal laws, including proportional count tables of
+different sizes, return positive zero; disjoint supports return exactly one,
+decided by an overlap check. Every value lies in `[0, 1]` without clamping;
+laws whose shared mass is below double resolution round to one.
+`AAAB` against `AB` gives `sqrt(1 - cos(pi/12)) = 0.184592`. The `1/sqrt 2`
+factor follows the project plan; texts that omit it report `sqrt(2)*H` in
+`[0, sqrt 2]`, and some call `H^2` the Hellinger distance. Bhattacharyya
+coefficient and distance APIs are not provided. See
+[the definition](divergence/hellinger.md).

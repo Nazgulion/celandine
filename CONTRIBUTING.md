@@ -30,6 +30,7 @@ cargo run --locked --example surprisal
 cargo run --locked --example total_variation
 cargo run --locked --example jensen_shannon
 cargo run --locked --example kl
+cargo run --locked --example hellinger
 cargo run --locked --example subword
 cargo run --locked --example lz76
 cargo run --locked --example lz76_normalized
@@ -88,6 +89,7 @@ python3 scripts/reference_surprisal.py --check
 python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
 python3 scripts/reference_kl.py --check
+python3 scripts/reference_hellinger.py --check
 python3 scripts/reference_subword.py --check
 python3 scripts/reference_lz76.py --check
 python3 scripts/reference_lz76_normalized.py --check
@@ -137,7 +139,7 @@ cargo test --manifest-path fuzz/Cargo.toml --locked --lib
 
 After installing the pinned fuzz tools documented there, run
 `python3 scripts/fuzz_campaign.py --runs 100000` for byte entropy, count imports
-with entropy parameters, n-gram operations, total variation/Jensen–Shannon/KL
+with entropy parameters, n-gram operations, total variation/Jensen–Shannon/KL/Hellinger
 comparisons, bounded subword profiles, and LZ76 counts. Record the seed, limits, toolchain,
 and results. Preserve/minimize failures and add normal independently justified
 regression tests for defects. Fuzzing supplements numerical references and does
@@ -491,3 +493,23 @@ Jensen–Shannon properties and allocation-free checks. Run
 sequentially. Historical surprisal and conditional-pair workloads must remain
 intact. See [verification](docs/references/kl.md), [fuzzing](docs/fuzzing/kl.md),
 and [performance](docs/benchmarks/kl.md).
+
+## Hellinger distance
+
+Run `cargo run --locked --example hellinger` and
+`python3 scripts/reference_hellinger.py --check`. The 1,302 fixtures evaluate
+`sqrt(sum (sqrt p_i - sqrt q_i)^2 / 2)` directly from exact rationals with
+160-digit Decimal square roots, cross-checked against `1 - BC` and the total
+variation sandwich, including disjoint and nested supports, unit count gaps
+near 2^62, `H^2` straddling 1/2, a shared observation beside otherwise disjoint mass, sample sizes
+that differ and `2^64-1` totals. Preserve the `1/sqrt 2` normalization, bitwise
+symmetry, positive zero exactly for equal laws, exactly one for disjoint
+supports, results within `[0, 1]` without clamping, the quotient terms from
+exact count differences and the `sqrt(1 - BC)` branch for `H^2 > 1/2`. Retain the triangle, Bhattacharyya, TV-sandwich, KL-bound, scaling
+and permutation properties and allocation-free checks. Run
+`python3 scripts/fuzz_campaign.py --target hellinger --runs 100000`, then
+`python3 scripts/benchmark_hellinger.py` and
+`python3 scripts/measure_memory.py --hellinger` sequentially. Historical KL and
+surprisal workloads must remain intact. See
+[verification](docs/references/hellinger.md), [fuzzing](docs/fuzzing/hellinger.md),
+and [performance](docs/benchmarks/hellinger.md).

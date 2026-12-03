@@ -2,6 +2,20 @@
 
 ## Unreleased — entropy, distance, sequence, and compression foundations
 
+- Add `divergence::hellinger_distance(x, y)` and
+  `hellinger_distance_distribution(p, q)`: Hellinger distance
+  `(1/sqrt 2)*sqrt(sum (sqrt p_i - sqrt q_i)^2)`, dimensionless in [0, 1] and
+  symmetric bit for bit. Return positive zero for equal or proportional laws,
+  exactly one for disjoint supports and `EmptyDistribution` for an empty side.
+  Quotient terms from exact u128 count differences avoid cancelling square
+  roots near equality; when H^2 > 1/2 the result is sqrt(1 - BC) from the
+  Bhattacharyya coefficient accumulated in the same pass, so every result lies
+  in [0, 1] without clamping. O(256) time, no allocation.
+- Add 1,302 independent 160-digit fixtures, triangle, Bhattacharyya, total
+  variation sandwich, KL bound, scaling and permutation properties, a runnable
+  example, allocation checks, fuzzing (two oracle-only regressions retained) and
+  measured latency/memory evidence.
+
 - Add `divergence::kl_divergence(p, q)` and `kl_divergence_distribution(p, q)`:
   Kullback–Leibler divergence D(P||Q) in bits, with the reference law P first.
   Return `+inf` when P observes a byte Q never does, positive zero for equal or

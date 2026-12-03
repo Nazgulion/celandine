@@ -20,8 +20,9 @@
 //!   [`information::surprisal`] of a byte in an empirical law, and
 //!   [`information::mutual_information`] of aligned pairs.
 //! - [`divergence`]: total variation distance, Jensen–Shannon divergence and
-//!   its square-root distance, and directed Kullback–Leibler divergence
-//!   [`divergence::kl_divergence`] (reference law first), between two nonempty
+//!   its square-root distance, directed Kullback–Leibler divergence
+//!   [`divergence::kl_divergence`] (reference law first), and the symmetric
+//!   [`divergence::hellinger_distance`] in `[0, 1]`, between two nonempty
 //!   byte samples.
 //! - [`complexity`]: subword complexity and its profile, LZ76 phrase counts and
 //!   explicit normalizations (which can exceed one on finite inputs), and

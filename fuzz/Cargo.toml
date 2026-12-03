@@ -163,3 +163,10 @@ path = "fuzz_targets/kl.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "hellinger"
+path = "fuzz_targets/hellinger.rs"
+test = false
+doc = false
+bench = false

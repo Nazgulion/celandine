@@ -1462,6 +1462,162 @@ pub fn kl(input: &[u8]) {
     }
 }
 
+/// Mode 0: split word and bytes; modes 1/2: raw/bounded interleaved count pairs.
+pub fn hellinger(input: &[u8]) {
+    use celandine::divergence::{
+        EmptyDistribution, hellinger_distance as api,
+        hellinger_distance_distribution as api_distribution, kl_divergence_distribution,
+        total_variation_distance_distribution,
+    };
+    use std::f64::consts::SQRT_2;
+    fn law(counts: [usize; 256]) -> Distribution {
+        Distribution::from_counts(ByteHistogram::try_from_counts(counts).unwrap())
+    }
+    // Equal up to rounding; exact zero must match bitwise. A result of exactly
+    // one is only exact for disjoint supports (checked separately): nearly
+    // disjoint laws may also round to one (retained regression-oracle-near-one).
+    fn same(actual: f64, expected: f64) {
+        if expected == 0.0 {
+            assert_eq!(actual.to_bits(), expected.to_bits());
+        } else {
+            assert!(
+                (actual - expected).abs() <= 1e-14 * expected,
+                "{actual:e} vs {expected:e}"
+            );
+        }
+    }
+    fn pairwise(values: &[f64]) -> f64 {
+        match values.len() {
+            0 => 0.0,
+            1 => values[0],
+            n => pairwise(&values[..n / 2]) + pairwise(&values[n / 2..]),
+        }
+    }
+    let mode = input.first().copied().unwrap_or(0) % 3;
+    let mut byte_result = None;
+    let (left, right) = if mode == 0 {
+        let data = &input[input.len().min(9)..input.len().min(4105)];
+        let split = (word(input, 1) % (data.len() as u64 + 1)) as usize;
+        let (x, y) = data.split_at(split);
+        byte_result = Some(api(x, y));
+        assert_eq!(api(x, y).map(f64::to_bits), api(y, x).map(f64::to_bits));
+        let counts = |data: &[u8]| {
+            let mut sorted = data.to_vec();
+            sorted.sort_unstable();
+            let mut table = [0usize; 256];
+            for run in sorted.chunk_by(|a, b| a == b) {
+                table[run[0] as usize] = run.len();
+            }
+            table
+        };
+        (counts(x), counts(y))
+    } else {
+        let divisor = if mode == 1 { 1 } else { 512 };
+        (
+            std::array::from_fn(|i| word(input, 1 + 16 * i) as usize / divisor),
+            std::array::from_fn(|i| word(input, 9 + 16 * i) as usize / divisor),
+        )
+    };
+    let n: u128 = left.iter().map(|&c| c as u128).sum();
+    let m: u128 = right.iter().map(|&c| c as u128).sum();
+    let p = ByteHistogram::try_from_counts(left);
+    let q = ByteHistogram::try_from_counts(right);
+    assert_eq!(p.is_ok(), n <= usize::MAX as u128);
+    assert_eq!(q.is_ok(), m <= usize::MAX as u128);
+    let (Ok(p), Ok(q)) = (p, q) else { return };
+    let (p, q) = (Distribution::from_counts(p), Distribution::from_counts(q));
+    let actual = api_distribution(&p, &q);
+    // Symmetric bit for bit, and the byte form matches the count form.
+    assert_eq!(
+        actual.map(f64::to_bits),
+        api_distribution(&q, &p).map(f64::to_bits)
+    );
+    if let Some(expected) = byte_result {
+        assert_eq!(actual.map(f64::to_bits), expected.map(f64::to_bits));
+    }
+    if n == 0 || m == 0 {
+        assert_eq!(actual, Err(EmptyDistribution));
+        return;
+    }
+    let h = actual.unwrap();
+    // Within [0, 1] exactly, without clamping.
+    assert!(!h.is_nan() && h.is_sign_positive() && h <= 1.0, "{h:e}");
+    assert_eq!(
+        api_distribution(&p, &p).unwrap().to_bits(),
+        0.0f64.to_bits()
+    );
+    let equal = (0..256).all(|i| left[i] as u128 * m == right[i] as u128 * n);
+    assert_eq!(h == 0.0, equal);
+    let disjoint = (0..256).all(|i| left[i] == 0 || right[i] == 0);
+    if disjoint {
+        assert_eq!(h, 1.0);
+    }
+    // Renaming byte i to 255-i in both tables, and scaling either table by 3,
+    // preserve both laws and therefore the distance.
+    let reversed = |t: [usize; 256]| std::array::from_fn(|i| t[255 - i]);
+    let r = law(reversed(left));
+    same(api_distribution(&r, &law(reversed(right))).unwrap(), h);
+    if 3 * n <= usize::MAX as u128 {
+        same(api_distribution(&law(left.map(|c| 3 * c)), &q).unwrap(), h);
+    }
+    if 3 * m <= usize::MAX as u128 {
+        same(api_distribution(&p, &law(right.map(|c| 3 * c))).unwrap(), h);
+    }
+    // Triangle inequality through the relabelled law of P.
+    let via = api_distribution(&p, &r).unwrap() + api_distribution(&r, &q).unwrap();
+    assert!(h <= via + 1e-15, "{h:e} > {via:e}");
+    // Two-sided relative bounds that a lost tiny value would violate, from the
+    // triangular discrimination T = sum (p-q)^2/(p+q) with exact integer gaps:
+    // (sqrt p + sqrt q)^2 lies in [p+q, 2(p+q)], so T/4 <= H^2 <= T/2.
+    let triangular: f64 = (0..256)
+        .filter(|&i| left[i] > 0 || right[i] > 0)
+        .map(|i| {
+            let (a, b) = (left[i] as u128 * m, right[i] as u128 * n);
+            let gap = a.abs_diff(b) as f64;
+            // a + b can exceed u128 at 2^64-1 totals; add after conversion.
+            gap * gap / (a as f64 + b as f64) / (n * m) as f64
+        })
+        .sum();
+    let h2 = h * h;
+    assert!(
+        h2 >= triangular / 4.0 * (1.0 - 1e-12),
+        "{h2:e} vs T={triangular:e}"
+    );
+    assert!(
+        h2 <= triangular / 2.0 * (1.0 + 1e-12),
+        "{h2:e} vs T={triangular:e}"
+    );
+    // Total variation sandwich: H^2 <= TV <= sqrt(2) H sqrt(1 - H^2/2).
+    let tv = total_variation_distance_distribution(&p, &q).unwrap();
+    assert!(h2 <= tv * (1.0 + 1e-12), "{h2:e} vs TV={tv:e}");
+    let upper = SQRT_2 * h * (1.0 - h2 / 2.0).max(0.0).sqrt();
+    assert!(
+        tv <= upper * (1.0 + 1e-12) + 1e-15,
+        "TV={tv:e} vs {upper:e}"
+    );
+    // Bhattacharyya form and the direct definition from rounded probabilities
+    // (absolute tolerance only: both cancel near equality).
+    let (pa, qb): (Vec<f64>, Vec<f64>) = (0..256)
+        .map(|i| (left[i] as f64 / n as f64, right[i] as f64 / m as f64))
+        .unzip();
+    let bc = pairwise(&(0..256).map(|i| (pa[i] * qb[i]).sqrt()).collect::<Vec<_>>());
+    close(h2, 1.0 - bc);
+    let direct = pairwise(
+        &(0..256)
+            .map(|i| (pa[i].sqrt() - qb[i].sqrt()).powi(2))
+            .collect::<Vec<_>>(),
+    );
+    close(h2, direct / 2.0);
+    // Relative entropy bound in nats: D(P||Q) >= -2 ln(1 - H^2) >= 2 H^2.
+    let d = kl_divergence_distribution(&p, &q).unwrap() * LN_2;
+    // Equality holds when P is proportional to Q on P's support, and 1 - H^2
+    // cancels as H nears one, so discount H^2 by its rounding error (a few ulps,
+    // relative) before the logarithm amplifies it (retained
+    // regression-oracle-kl-bound).
+    let bound = -2.0 * (-(h2 * (1.0 - 8.0 * f64::EPSILON))).ln_1p();
+    assert!(d >= bound * (1.0 - 1e-12) - 1e-15, "D={d:e} vs {bound:e}");
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1488,6 +1644,7 @@ mod tests {
             ("conditional_pair", super::conditional_pair),
             ("surprisal", super::surprisal),
             ("kl", super::kl),
+            ("hellinger", super::hellinger),
         ] {
             let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("seeds")

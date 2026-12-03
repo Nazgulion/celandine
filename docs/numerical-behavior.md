@@ -412,3 +412,31 @@ Totals of `2^64-1` fit because each product and `n*m` fit `u128`. Independent
 relative tolerance; infinities and positive zeros are checked bitwise. The cost
 is `O(256)` time and constant storage without heap allocation. Platform
 logarithms need not be bit-identical across targets.
+
+## Hellinger distance
+
+[Hellinger distance](divergence/hellinger.md) never subtracts square roots of
+nearly equal probabilities, and uses `1 - BC` only where it cannot cancel. Each byte contributes `((p_i - q_i)/(sqrt p_i + sqrt q_i))^2`, equal to
+`(sqrt p_i - sqrt q_i)^2`, where `p_i - q_i = (a_i*m - b_i*n)/(n*m)` takes its
+numerator from exact `u128` products and is rounded once on conversion. Bytes
+with `a_i*m = b_i*n` contribute nothing, so equal and proportional laws return
+positive zero. Terms combine with compensated (Kahan) summation in byte order
+into `S = 2*H^2`; the same pass sums the Bhattacharyya coefficient
+`BC = sum sqrt(a_i*b_i)/sqrt(n*m)` with exact products. The result is
+`sqrt(S/2)` when `S <= 1` and `sqrt(1 - BC)` otherwise, where `BC < 1/2` makes
+the subtraction harmless and `BC >= 0` keeps the value at most one. Disjoint
+supports return exactly `1.0` from an explicit overlap check. Nothing is
+clamped, yet every result lies in `[0, 1]`: the difference form alone rounded
+some nearly disjoint pairs to `1.0000000000000002`. Swapping the arguments
+performs the same operations, so results are bitwise symmetric.
+
+Counts `(2^62+1, 2^62-1)` against `(2^62, 2^62)` have probabilities that round
+to exactly 0.5, so the direct formula returns zero; the count path returns
+`1/(2*sqrt(2)*2^62) = 7.67e-20` within `1e-15` relative, in either order.
+Totals of `2^64-1` fit because each product and `n*m` fit `u128`. Only
+correctly rounded IEEE operations (`+ - * /`, `sqrt`) are involved, so results
+do not depend on a platform math library. Independent 160-digit fixtures
+(1,302) use `1e-12` absolute and, below `1e-6`, `1e-12` relative tolerance;
+zeros and exact ones are checked bitwise, and the largest observed errors
+were `1.1e-16` absolute and `2.6e-16` relative. The cost is `O(256)` time and constant storage without
+heap allocation.

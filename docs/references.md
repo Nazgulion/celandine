@@ -170,3 +170,13 @@ Leibler (1951), *On Information and Sufficiency*, Annals of Mathematical
 Statistics 22(1), 79–86, [DOI](https://doi.org/10.1214/aoms/1177729694), the
 coding relation to Shannon (1948), Gibbs' inequality and Cover and Thomas
 (2006) on relative entropy, with the exact count-product evaluation.
+
+## Hellinger distance
+
+[References and independent verification](references/hellinger.md) cover
+Hellinger (1909), *Neue Begründung der Theorie quadratischer Formen von
+unendlichvielen Veränderlichen*, Journal für die reine und angewandte
+Mathematik 136, 210–271, [DOI](https://doi.org/10.1515/crll.1909.136.210),
+Kakutani (1948) and Bhattacharyya (1943) on the affinity, and Gibbs and Su
+(2002) on normalization conventions and the total variation bounds, with the
+exact count-difference evaluation.

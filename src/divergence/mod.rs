@@ -6,11 +6,15 @@
 //! mixture; its square root is exposed separately as a distance.
 //! [`kl_divergence`] measures the directed cost `D(P||Q)` of describing `P`
 //! with `Q`; it is asymmetric and infinite when `Q` misses a byte `P` observes.
+//! [`hellinger_distance`] compares square-root probabilities; it is a symmetric
+//! metric in `[0, 1]` that stays finite on disjoint supports.
 
+mod hellinger;
 mod jensen_shannon;
 mod kl;
 mod total_variation;
 
+pub use hellinger::{hellinger_distance, hellinger_distance_distribution};
 pub use jensen_shannon::{
     jensen_shannon_distance, jensen_shannon_distance_distribution, jensen_shannon_divergence,
     jensen_shannon_divergence_distribution,

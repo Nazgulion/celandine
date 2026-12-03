@@ -53,6 +53,34 @@ unsafe impl GlobalAlloc for CountingAllocator {
 static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 fn main() {
+    use celandine::divergence::{hellinger_distance, hellinger_distance_distribution};
+    let large_hellinger: Vec<u8> = (0..1024 * 1024).map(|i| (i % 251) as u8).collect();
+    let all_bytes: Vec<u8> = (0..=255).collect();
+    for (p, q) in [
+        (b"".as_slice(), b"".as_slice()),
+        (b"AB", b""),
+        (b"", b"AB"),
+        (b"AAAB", b"AB"),
+        (b"AAA", b"BB"),
+        (b"AAAB", b"AAAAAABB"),
+        (&all_bytes[..128], &all_bytes),
+        (&large_hellinger, &large_hellinger[1..]),
+    ] {
+        let (pd, qd) = (Distribution::from_bytes(p), Distribution::from_bytes(q));
+        let before = ALLOCATIONS.load(Ordering::Relaxed);
+        let byte = black_box(hellinger_distance(black_box(p), black_box(q)));
+        let reuse = black_box(hellinger_distance_distribution(
+            black_box(&pd),
+            black_box(&qd),
+        ));
+        let swapped = black_box(hellinger_distance_distribution(
+            black_box(&qd),
+            black_box(&pd),
+        ));
+        assert_eq!(ALLOCATIONS.load(Ordering::Relaxed), before, "hellinger");
+        assert_eq!(byte, reuse);
+        assert_eq!(reuse, swapped);
+    }
     use celandine::divergence::{kl_divergence, kl_divergence_distribution};
     let large_kl: Vec<u8> = (0..1024 * 1024).map(|i| (i % 251) as u8).collect();
     for (p, q) in [

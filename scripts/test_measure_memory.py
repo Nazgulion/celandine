@@ -84,5 +84,15 @@ class MemoryWorkloadTests(unittest.TestCase):
         cases = list(measure_memory.kl_cases())
         self.assertEqual(len(cases), 51)
         self.assertEqual({c[0] for c in cases}, {'input','kl','kl_reuse'})
+    def test_hellinger_preserves_existing_workloads(self):
+        self.assertEqual({c[0] for c in measure_memory.kl_cases()}, {'input','kl','kl_reuse'})
+        self.assertEqual(len(list(measure_memory.kl_cases())), 51)
+        self.assertEqual({c[0] for c in measure_memory.surprisal_cases()}, {'input','surprisal','surprisal_reuse'})
+        self.assertEqual(len(list(measure_memory.surprisal_cases())), 51)
+        for workloads in [measure_memory.cases(True), measure_memory.cases(False), measure_memory.lz76_cases(), measure_memory.subword_cases(), measure_memory.surprisal_cases(), measure_memory.kl_cases()]:
+            self.assertTrue({'hellinger','hellinger_reuse'}.isdisjoint({c[0] for c in workloads}))
+        cases = list(measure_memory.hellinger_cases())
+        self.assertEqual(len(cases), 51)
+        self.assertEqual({c[0] for c in cases}, {'input','hellinger','hellinger_reuse'})
 
 if __name__ == '__main__': unittest.main()
