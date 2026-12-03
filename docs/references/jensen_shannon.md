@@ -71,5 +71,6 @@ passes afterward. No library algorithm change was needed for this oracle issue.
 
 See the [divergence guide](../divergence/jensen_shannon.md) and
 [distance guide](../divergence/jensen_shannon_distance.md) for worked examples,
-units, complexity, and limits. Public KL divergence, arbitrary probability
-vectors, adjustable weights/bases, and generic alphabets remain future work.
+units, complexity, and limits. Arbitrary probability vectors, adjustable
+weights/bases, and generic alphabets remain future work. Directed
+[KL divergence](kl.md) is now a separate public API; `J` does not call it.

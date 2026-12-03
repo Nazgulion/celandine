@@ -19,8 +19,10 @@
 //! - [`information`]: [`information::self_information`] of a probability and
 //!   [`information::surprisal`] of a byte in an empirical law, and
 //!   [`information::mutual_information`] of aligned pairs.
-//! - [`divergence`]: total variation distance, and Jensen–Shannon divergence
-//!   and its square-root distance, between two nonempty byte samples.
+//! - [`divergence`]: total variation distance, Jensen–Shannon divergence and
+//!   its square-root distance, and directed Kullback–Leibler divergence
+//!   [`divergence::kl_divergence`] (reference law first), between two nonempty
+//!   byte samples.
 //! - [`complexity`]: subword complexity and its profile, LZ76 phrase counts and
 //!   explicit normalizations (which can exceed one on finite inputs), and
 //!   normalized Jensen–Shannon statistical complexity on a declared alphabet.

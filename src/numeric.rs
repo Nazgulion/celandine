@@ -59,3 +59,55 @@ pub(crate) fn entropy_bits(counts: impl Iterator<Item = usize>, total: usize) ->
             .map(|count| -(count as f64 / total as f64) * log2_ratio(count, total)),
     )
 }
+
+// a*ln(a/b)-a+b, for strictly positive a,b. It is nonnegative and zero at a=b.
+// Mutual information and KL divergence apply it to exact scaled count products.
+pub(crate) fn divergence_term(a: u128, b: u128) -> f64 {
+    if a == b {
+        return 0.0;
+    }
+    let delta = if a > b {
+        (a - b) as f64 / b as f64
+    } else {
+        -((b - a) as f64 / b as f64)
+    };
+    if delta.abs() <= 0.25 {
+        // (1+d)*ln(1+d)-d = sum_{k>=2} (-d)^k/[k*(k-1)].
+        // The exact integer difference retains departures below f64 resolution
+        // of the large products. Avoid cancellation in the quadratic result.
+        let mut term = delta * delta / 2.0;
+        let mut sum = term;
+        for k in 3..=32 {
+            term *= -delta * (k - 2) as f64 / k as f64;
+            sum += term;
+            if term.abs() <= f64::EPSILON * sum {
+                break;
+            }
+        }
+        b as f64 * sum
+    } else {
+        let difference = if a > b {
+            (a - b) as f64
+        } else {
+            -((b - a) as f64)
+        };
+        a as f64 * (a as f64 / b as f64).ln() - difference
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::divergence_term;
+    #[test]
+    fn integer_product_gaps_survive_float_rounding() {
+        let base = 1u128 << 120;
+        for (a, b) in [(base, base - 1), (base - 1, base)] {
+            assert_eq!(a as f64, b as f64);
+            // With |a-b|=1, the leading term is 1/(2b); the relative
+            // remainder is below 1/b, far below f64 rounding at this scale.
+            let expected = 0.5 / b as f64;
+            let actual = divergence_term(a, b);
+            assert!(actual > 0.0 && (actual - expected).abs() <= expected * 1e-15);
+        }
+    }
+}

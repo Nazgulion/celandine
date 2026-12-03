@@ -82,6 +82,7 @@ def seeds():
         yield target, name, data
         if target == "total_variation":
             yield "jensen_shannon", name, data
+            yield "kl", name, data
     for name, n, data in [
         ("zero_empty", 0, b""), ("zero_nonempty", 0, b"AB"),
         ("empty", 1, b""), ("single", 1, b"A"), ("overlap", 2, b"ABABA"),
@@ -253,6 +254,23 @@ def seeds():
         yield "surprisal", name, struct.pack("<d", 0.1) + b"\0" + data
     yield "surprisal", "raw_empty", b""
     yield "surprisal", "short", b"\xff"
+    # KL: same layout as total variation; the first sample/table is P, the second Q.
+    for name, left, right in [
+        ("reverse_worked", b"AB", b"AAAB"), ("one_bit", b"A", b"AB"),
+        ("infinite", b"AB", b"A"), ("zero_p", b"A", b"ABCD"),
+        ("proportional", b"AAAB", b"AAAAAABB"),
+    ]:
+        yield "kl", name, b"\0" + struct.pack("<Q", len(left)) + left + right
+    k = 1 << 62
+    for name, pairs in [
+        ("unit_gap_62", [(k + 1, k), (k - 1, k)]),
+        ("missing_last", [(1, 1)] * 255 + [(1, 0)]),
+        ("max_rare", [(maximum - 1, maximum - 2), (1, 2)]),
+        ("max_infinite", [(maximum - 1, maximum)] + [(0, 0)] * 254 + [(1, 0)]),
+        ("ratio_boundary", [(5 << 40, 4 << 40), (3 << 40, 4 << 40)]),
+        ("point_vs_uniform", [(1, 1)] + [(0, 1)] * 255),
+    ]:
+        yield "kl", name, b"\1" + b"".join(struct.pack("<QQ", a, b) for a, b in pairs)
     for name,counts in [("near_independent",[65,63,63,65]),("nonuniform_independent",[6,3,2,1]),("series_boundary",[80,48,48,80])]:
         pairs=[(0,0),(0,1),(1,0),(1,1)]
         x=b"".join(bytes([a])*c for (a,b),c in zip(pairs,counts))

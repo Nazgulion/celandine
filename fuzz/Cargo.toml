@@ -156,3 +156,10 @@ path = "fuzz_targets/surprisal.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "kl"
+path = "fuzz_targets/kl.rs"
+test = false
+doc = false
+bench = false

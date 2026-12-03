@@ -4,14 +4,18 @@
 //! byte alphabet. Samples may have different lengths; neither may be empty.
 //! Jensen–Shannon divergence compares each law to their equally weighted
 //! mixture; its square root is exposed separately as a distance.
+//! [`kl_divergence`] measures the directed cost `D(P||Q)` of describing `P`
+//! with `Q`; it is asymmetric and infinite when `Q` misses a byte `P` observes.
 
 mod jensen_shannon;
+mod kl;
 mod total_variation;
 
 pub use jensen_shannon::{
     jensen_shannon_distance, jensen_shannon_distance_distribution, jensen_shannon_divergence,
     jensen_shannon_divergence_distribution,
 };
+pub use kl::{kl_divergence, kl_divergence_distribution};
 pub use total_variation::{total_variation_distance, total_variation_distance_distribution};
 
 /// At least one input has no observations and therefore no probability law.

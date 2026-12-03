@@ -86,5 +86,6 @@ relabeling preserve the mathematical answer, subject to rounding.
 The byte API takes `O(len(x)+len(y)+256)` time and two fixed histograms with
 `O(256)` auxiliary storage. Reusing distributions takes `O(256)` time and
 constant auxiliary storage. All paths allocate no heap memory. The series uses
-at most 32 terms per symbol. Public KL divergence, arbitrary weights, generic
-alphabets, and joint distributions remain outside this increment.
+at most 32 terms per symbol. Arbitrary weights, generic alphabets, and joint
+distributions remain outside this increment. Directed KL divergence is the
+separate `kl_divergence`; `J` equals the mean of `D(P||M)` and `D(Q||M)`.

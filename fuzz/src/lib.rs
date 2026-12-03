@@ -1317,6 +1317,151 @@ pub fn surprisal(input: &[u8]) {
     }
 }
 
+/// Mode 0: split word and bytes; modes 1/2: raw/bounded interleaved count pairs.
+/// The first table is the reference law P, the second the comparison law Q.
+pub fn kl(input: &[u8]) {
+    use celandine::divergence::{
+        EmptyDistribution, jensen_shannon_divergence_distribution, kl_divergence as api,
+        kl_divergence_distribution as api_distribution, total_variation_distance_distribution,
+    };
+    fn law(counts: [usize; 256]) -> Distribution {
+        Distribution::from_counts(ByteHistogram::try_from_counts(counts).unwrap())
+    }
+    // Equal up to rounding; infinities and zeros must match exactly.
+    fn same(actual: f64, expected: f64) {
+        if expected.is_infinite() || expected == 0.0 {
+            assert_eq!(actual.to_bits(), expected.to_bits());
+        } else {
+            assert!(
+                (actual - expected).abs() <= 1e-12 * expected,
+                "{actual:e} vs {expected:e}"
+            );
+        }
+    }
+    let mode = input.first().copied().unwrap_or(0) % 3;
+    let mut byte_result = None;
+    let (left, right) = if mode == 0 {
+        let data = &input[input.len().min(9)..input.len().min(4105)];
+        let split = (word(input, 1) % (data.len() as u64 + 1)) as usize;
+        let (x, y) = data.split_at(split);
+        byte_result = Some(api(x, y));
+        let counts = |data: &[u8]| {
+            let mut sorted = data.to_vec();
+            sorted.sort_unstable();
+            let mut table = [0usize; 256];
+            for run in sorted.chunk_by(|a, b| a == b) {
+                table[run[0] as usize] = run.len();
+            }
+            table
+        };
+        (counts(x), counts(y))
+    } else {
+        let divisor = if mode == 1 { 1 } else { 512 };
+        (
+            std::array::from_fn(|i| word(input, 1 + 16 * i) as usize / divisor),
+            std::array::from_fn(|i| word(input, 9 + 16 * i) as usize / divisor),
+        )
+    };
+    let n: u128 = left.iter().map(|&c| c as u128).sum();
+    let m: u128 = right.iter().map(|&c| c as u128).sum();
+    let p = ByteHistogram::try_from_counts(left);
+    let q = ByteHistogram::try_from_counts(right);
+    assert_eq!(p.is_ok(), n <= usize::MAX as u128);
+    assert_eq!(q.is_ok(), m <= usize::MAX as u128);
+    let (Ok(p), Ok(q)) = (p, q) else { return };
+    let (p, q) = (Distribution::from_counts(p), Distribution::from_counts(q));
+    let actual = api_distribution(&p, &q);
+    if let Some(expected) = byte_result {
+        assert_eq!(actual.map(f64::to_bits), expected.map(f64::to_bits));
+    }
+    if n == 0 || m == 0 {
+        // Emptiness is reported before any infinity, in both directions.
+        assert_eq!(actual, Err(EmptyDistribution));
+        assert_eq!(api_distribution(&q, &p), Err(EmptyDistribution));
+        return;
+    }
+    let d = actual.unwrap();
+    assert!(!d.is_nan() && d.is_sign_positive());
+    assert_eq!(
+        api_distribution(&p, &p).unwrap().to_bits(),
+        0.0f64.to_bits()
+    );
+    let missing = (0..256).any(|i| left[i] > 0 && right[i] == 0);
+    assert_eq!(d.is_infinite(), missing);
+    let equal = (0..256).all(|i| left[i] as u128 * m == right[i] as u128 * n);
+    assert_eq!(d == 0.0, equal);
+    // Renaming byte i to 255-i in both tables preserves the divergence.
+    let reversed = |t: [usize; 256]| std::array::from_fn(|i| t[255 - i]);
+    same(
+        api_distribution(&law(reversed(left)), &law(reversed(right))).unwrap(),
+        d,
+    );
+    // Scaling either table by 3 leaves its law, and the divergence, unchanged.
+    if 3 * n <= usize::MAX as u128 {
+        same(api_distribution(&law(left.map(|c| 3 * c)), &q).unwrap(), d);
+    }
+    if 3 * m <= usize::MAX as u128 {
+        same(api_distribution(&p, &law(right.map(|c| 3 * c))).unwrap(), d);
+    }
+    if missing {
+        return;
+    }
+    // p_i/q_i <= m bounds the finite value by log2(m).
+    assert!(d <= (m as f64).log2() * (1.0 + 1e-12));
+    // Relative two-sided bounds that a lost tiny value would violate:
+    // Pinsker, D >= 2 TV^2/ln 2, and Jensen, D <= log2(1 + chi^2), with
+    // chi^2 = sum (A-B)^2/(B n m) over q>0 from exact integer differences.
+    let tv = total_variation_distance_distribution(&p, &q).unwrap();
+    assert!(
+        d >= 2.0 * tv * tv / LN_2 * (1.0 - 1e-12),
+        "{d:e} below Pinsker"
+    );
+    let chi2: f64 = (0..256)
+        .filter(|&i| right[i] > 0)
+        .map(|i| {
+            let (a, b) = (left[i] as u128 * m, right[i] as u128 * n);
+            let gap = a.abs_diff(b) as f64;
+            gap * gap / b as f64 / (n * m) as f64
+        })
+        .sum();
+    assert!(
+        d <= chi2.ln_1p() / LN_2 * (1.0 + 1e-12),
+        "{d:e} above chi-square"
+    );
+    // Direct signed definition with rounded probabilities (absolute tolerance only).
+    let terms: Vec<f64> = (0..256)
+        .filter(|&i| left[i] > 0)
+        .map(|i| {
+            let (pi, qi) = (left[i] as f64 / n as f64, right[i] as f64 / m as f64);
+            pi * (pi / qi).ln() / LN_2
+        })
+        .collect();
+    fn pairwise(values: &[f64]) -> f64 {
+        match values.len() {
+            0 => 0.0,
+            1 => values[0],
+            n => pairwise(&values[..n / 2]) + pairwise(&values[n / 2..]),
+        }
+    }
+    close(d, pairwise(&terms));
+    // Jensen–Shannon: J = D(P||M)/2 + D(Q||M)/2 with exact mixture counts a*m+b*n.
+    if (n * m)
+        .checked_mul(2)
+        .is_some_and(|t| t <= usize::MAX as u128)
+    {
+        let mixture = law(std::array::from_fn(|i| {
+            (left[i] as u128 * m + right[i] as u128 * n) as usize
+        }));
+        let via_kl = (api_distribution(&p, &mixture).unwrap()
+            + api_distribution(&q, &mixture).unwrap())
+            / 2.0;
+        close(
+            via_kl,
+            jensen_shannon_divergence_distribution(&p, &q).unwrap(),
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1342,6 +1487,7 @@ mod tests {
             ("mutual", super::mutual),
             ("conditional_pair", super::conditional_pair),
             ("surprisal", super::surprisal),
+            ("kl", super::kl),
         ] {
             let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("seeds")

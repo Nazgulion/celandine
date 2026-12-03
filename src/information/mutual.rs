@@ -1,5 +1,5 @@
 use crate::distribution::{JointDistribution, LengthMismatch, joint_probabilities};
-use crate::numeric::CompensatedSum;
+use crate::numeric::{CompensatedSum, divergence_term};
 use std::f64::consts::LN_2;
 
 #[doc = include_str!("../../docs/information/mutual.md")]
@@ -57,55 +57,4 @@ pub fn mutual_information_distribution(distribution: &JointDistribution) -> f64 
     sum.add((n_squared - observed_product) as f64);
     let result = sum.value() / n_squared as f64 / LN_2;
     if result == 0.0 { 0.0 } else { result }
-}
-
-// a*ln(a/b)-a+b, for strictly positive a,b. It is nonnegative and zero at a=b.
-fn divergence_term(a: u128, b: u128) -> f64 {
-    if a == b {
-        return 0.0;
-    }
-    let delta = if a > b {
-        (a - b) as f64 / b as f64
-    } else {
-        -((b - a) as f64 / b as f64)
-    };
-    if delta.abs() <= 0.25 {
-        // (1+d)*ln(1+d)-d = sum_{k>=2} (-d)^k/[k*(k-1)].
-        // The exact integer difference retains departures below f64 resolution
-        // of the large products. Avoid cancellation in the quadratic result.
-        let mut term = delta * delta / 2.0;
-        let mut sum = term;
-        for k in 3..=32 {
-            term *= -delta * (k - 2) as f64 / k as f64;
-            sum += term;
-            if term.abs() <= f64::EPSILON * sum {
-                break;
-            }
-        }
-        b as f64 * sum
-    } else {
-        let difference = if a > b {
-            (a - b) as f64
-        } else {
-            -((b - a) as f64)
-        };
-        a as f64 * (a as f64 / b as f64).ln() - difference
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::divergence_term;
-    #[test]
-    fn integer_product_gaps_survive_float_rounding() {
-        let base = 1u128 << 120;
-        for (a, b) in [(base, base - 1), (base - 1, base)] {
-            assert_eq!(a as f64, b as f64);
-            // With |a-b|=1, the leading term is 1/(2b); the relative
-            // remainder is below 1/b, far below f64 rounding at this scale.
-            let expected = 0.5 / b as f64;
-            let actual = divergence_term(a, b);
-            assert!(actual > 0.0 && (actual - expected).abs() <= expected * 1e-15);
-        }
-    }
 }

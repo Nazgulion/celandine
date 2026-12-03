@@ -162,3 +162,11 @@ weighted conditional contributions with stable near-certainty evaluation.
 [References and independent verification](references/surprisal.md) cover
 Hartley (1928), Shannon (1948), sections 6, 7 and 9, and the usual attribution
 of the name *surprisal* to Tribus (1961), with exact-count majority evaluation.
+
+## Kullback–Leibler divergence
+
+[References and independent verification](references/kl.md) cover Kullback and
+Leibler (1951), *On Information and Sufficiency*, Annals of Mathematical
+Statistics 22(1), 79–86, [DOI](https://doi.org/10.1214/aoms/1177729694), the
+coding relation to Shannon (1948), Gibbs' inequality and Cover and Thomas
+(2006) on relative entropy, with the exact count-product evaluation.

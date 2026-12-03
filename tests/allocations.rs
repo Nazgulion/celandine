@@ -53,6 +53,25 @@ unsafe impl GlobalAlloc for CountingAllocator {
 static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 fn main() {
+    use celandine::divergence::{kl_divergence, kl_divergence_distribution};
+    let large_kl: Vec<u8> = (0..1024 * 1024).map(|i| (i % 251) as u8).collect();
+    for (p, q) in [
+        (b"".as_slice(), b"".as_slice()),
+        (b"AB", b""),
+        (b"", b"AB"),
+        (b"AAAB", b"AB"),
+        (b"AB", b"A"),
+        (b"AAAB", b"AAAAAABB"),
+        (&large_kl, &large_kl[1..]),
+        (&large_kl[1..], &large_kl),
+    ] {
+        let (pd, qd) = (Distribution::from_bytes(p), Distribution::from_bytes(q));
+        let before = ALLOCATIONS.load(Ordering::Relaxed);
+        let byte = black_box(kl_divergence(black_box(p), black_box(q)));
+        let reuse = black_box(kl_divergence_distribution(black_box(&pd), black_box(&qd)));
+        assert_eq!(ALLOCATIONS.load(Ordering::Relaxed), before, "kl");
+        assert_eq!(byte, reuse);
+    }
     use celandine::information::{self_information, surprisal};
     let large_surprisal = vec![7u8; 1024 * 1024];
     for data in [b"".as_slice(), b"A", b"AAAB", &large_surprisal] {

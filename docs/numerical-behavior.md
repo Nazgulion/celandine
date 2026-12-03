@@ -388,3 +388,27 @@ Every finite observed value is strictly positive and below 64 bits. Comparisons
 with the probability path agree within `1e-12` bits otherwise. Independent
 100-digit fixtures use `1e-12` absolute and, below `1e-6` bits, `1e-12` relative
 tolerance. Platform logarithms need not be bit-identical across targets.
+
+## Kullback–Leibler divergence
+
+[KL divergence](divergence/kl.md) never divides probabilities. With counts
+`a_i, b_i` and totals `n, m`, the exact `u128` products `A_i = a_i*m` and
+`B_i = b_i*n` give `p_i/q_i = A_i/B_i`. Each byte observed in P contributes
+the nonnegative term `A_i*ln(A_i/B_i) - A_i + B_i` from the private kernel
+shared with mutual information, and bytes absent from P contribute the exact
+integer mass `n*m - sum B_i`; the total is divided by `n*m*ln 2`. Adding these
+terms changes nothing mathematically because `sum_i (B_i - A_i) = 0`, but every
+summand is nonnegative, so the result is never negative and is exactly zero for
+proportional tables. For `|A_i/B_i - 1| <= 1/4` the kernel sums a power series
+from the exact integer difference; terms combine with compensated summation.
+The scan returns `+inf` at the first byte with `a_i > 0` and `b_i = 0`, after
+both emptiness checks.
+
+Counts `(2^62+1, 2^62-1)` against `(2^62, 2^62)` have probabilities that round
+to exactly 0.5, so a probability-based sum returns zero; the count path returns
+`2^-124/(2 ln 2) = 3.39e-38` bits within `1e-14` relative, in either direction.
+Totals of `2^64-1` fit because each product and `n*m` fit `u128`. Independent
+160-digit fixtures (1,263) use `1e-12` absolute and, below `1e-6` bits, `1e-12`
+relative tolerance; infinities and positive zeros are checked bitwise. The cost
+is `O(256)` time and constant storage without heap allocation. Platform
+logarithms need not be bit-identical across targets.

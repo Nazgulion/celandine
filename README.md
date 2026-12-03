@@ -9,7 +9,7 @@ Entropy, information, complexity, and distance for finite sequences.
 The library implements **empirical Shannon, Hartley, Rényi, collision, min-entropy,
 and Tsallis entropy over bytes**, plus **fixed byte blocks, sliding byte windows, overlapping byte n-grams, counts, and
 empirical joint byte laws, joint entropy, aligned-pair conditional entropy, self-information and empirical surprisal, mutual information, block probabilities, block entropy, block-entropy profiles and conditional entropy by order**, and **total variation distance between byte
-distributions**, plus **Jensen–Shannon divergence and distance**, and **subword complexity and raw/normalized LZ76 complexity**, plus **normalized Jensen–Shannon statistical complexity**, and **optional compression measurements and ordered normalized compression distance**.
+distributions**, plus **Jensen–Shannon divergence and distance** and **Kullback–Leibler divergence**, and **subword complexity and raw/normalized LZ76 complexity**, plus **normalized Jensen–Shannon statistical complexity**, and **optional compression measurements and ordered normalized compression distance**.
 It is one Rust library crate, with no runtime dependencies by default and
 no unsafe library code. Feature `compression-deflate` adds a pinned pure-Rust
 zlib encoder; the compressor interface itself stays dependency-free. Single-byte entropy, implemented distribution comparisons, and n-gram
@@ -45,6 +45,7 @@ offline; evidence links point to the reviewed repository revision.
 | [Tsallis entropy](docs/entropy/tsallis.md) | Measures diversity through probability powers with a fixed Shannon-bit scale. | Provides an order-dependent measure with a different composition rule and the Shannon limit at one. |
 | [Total variation distance](docs/divergence/total_variation.md) | Compares byte relative frequencies across two nonempty samples. | Measures composition differences independently of sample length and ordering. |
 | [Jensen–Shannon divergence](docs/divergence/jensen_shannon.md) | Compares two laws to their equal mixture, in bits. | Quantifies the mixture’s extra ideal coding cost, with finite results for disjoint supports. |
+| [Kullback–Leibler divergence](docs/divergence/kl.md) | Measures D(P\|\|Q), the extra bits per symbol of describing reference law P with comparison law Q. | Prices a wrong model; asymmetric and infinite when Q misses a byte P observes. |
 | [Jensen–Shannon distance](docs/divergence/jensen_shannon_distance.md) | Takes the square root of Jensen–Shannon divergence. | Supplies a metric on probability laws, including the triangle inequality. |
 | [Subword complexity](docs/complexity/subword.md) | Counts distinct contiguous blocks at a chosen byte length, with a lazy profile across lengths. | Reveals order-dependent pattern diversity without a probability model. |
 | [Normalized Jensen–Shannon statistical complexity](docs/complexity/jensen_shannon.md) | Multiplies normalized byte entropy by normalized departure from uniformity on an explicit alphabet. | Distinguishes intermediate frequency laws from point masses and full-alphabet uniformity. |
@@ -238,6 +239,29 @@ The corresponding `_distribution` APIs reuse count tables. See the
 [divergence](docs/divergence/jensen_shannon.md) and
 [distance](docs/divergence/jensen_shannon_distance.md) guides for references,
 worked examples, and the stable evaluation used for nearly identical laws.
+
+### Kullback–Leibler divergence
+
+```rust
+use celandine::divergence::kl_divergence;
+// The FIRST argument is the reference law P, the SECOND the comparison law Q.
+assert_eq!(kl_divergence(b"A", b"AB"), Ok(1.0));
+assert_eq!(kl_divergence(b"AB", b"A"), Ok(f64::INFINITY));
+assert_eq!(kl_divergence(b"AAAB", b"AAAAAABB"), Ok(0.0));
+assert!(kl_divergence(b"AB", b"").is_err());
+```
+
+`D(P||Q) = sum p_i*log2(p_i/q_i)` bits over bytes with `p_i > 0`, equal to the
+cross-entropy `H(P,Q)` minus `H(P)`: the extra bits per symbol paid for coding
+data from P with a code optimal for Q. `AAAB` against `AB` gives
+`(3/4)log2(3) - 1 = 0.188722` bits, but `AB` against `AAAB` gives `0.207519`:
+the order matters. A byte P observes and Q never does makes the result `+inf`;
+bytes only Q observes add no term. Equal or proportional laws give positive
+zero, either empty side returns `EmptyDistribution` before any infinity, and
+nothing is smoothed. `kl_divergence_distribution` reuses count tables in O(256)
+time without allocation; exact count products keep tiny values such as
+`3.4e-38` bits. See [definition and history](docs/divergence/kl.md),
+[verification](docs/references/kl.md) and [measurements](docs/benchmarks/kl.md).
 
 ### N-gram foundation
 
@@ -537,6 +561,7 @@ cargo run --locked --example conditional_pair
 cargo run --locked --example surprisal
 cargo run --locked --example total_variation
 cargo run --locked --example jensen_shannon
+cargo run --locked --example kl
 cargo run --locked --example subword
 cargo run --locked --example lz76
 cargo run --locked --example lz76_normalized
@@ -613,6 +638,7 @@ parses and counts, and shows why reversing a sample can change the result.
 - [Subword complexity](docs/complexity/subword.md), [independent verification](docs/references/subword.md), and [performance](docs/benchmarks/subword.md)
 - [LZ76 definition](docs/complexity/lz76.md), [verification](docs/references/lz76.md), and [performance](docs/benchmarks/lz76.md)
 - [Self-information and surprisal](docs/information/surprisal.md), [verification](docs/references/surprisal.md), and [performance](docs/benchmarks/surprisal.md)
+- [Kullback–Leibler divergence](docs/divergence/kl.md), [verification](docs/references/kl.md), and [performance](docs/benchmarks/kl.md)
 - [Numerical behavior](docs/numerical-behavior.md)
 - [Toolchain, platform, and compatibility policy](docs/support.md)
 - [v0.1 readiness review](docs/releases/v0.1-readiness.md)
@@ -671,6 +697,7 @@ python3 scripts/reference_conditional_pair.py --check
 python3 scripts/reference_surprisal.py --check
 python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
+python3 scripts/reference_kl.py --check
 python3 scripts/reference_subword.py --check
 python3 scripts/reference_lz76.py --check
 python3 scripts/reference_lz76_normalized.py --check
@@ -687,6 +714,7 @@ cargo bench --locked --bench conditional_pair
 cargo bench --locked --bench surprisal
 cargo bench --locked --bench total_variation
 cargo bench --locked --bench jensen_shannon
+cargo bench --locked --bench kl
 cargo bench --locked --bench subword
 cargo bench --locked --bench lz76
 cargo bench --locked --bench lz76_normalized
@@ -767,8 +795,12 @@ Self-information and surprisal add 3,101 exact-rational 100-digit fixtures,
 domain and positive-zero checks, Shannon-mean, monotonicity and additivity
 properties, allocation checks, fuzzing and measurements.
 
+Kullback–Leibler divergence adds 1,263 independent 160-digit fixtures, direction,
+infinity and positive-zero checks, Gibbs, cross-entropy, scaling, permutation,
+Pinsker and Jensen–Shannon properties, allocation checks, fuzzing and measurements.
+
 The six byte entropy measures, aligned-pair conditional entropy, self-information and surprisal, mutual information, joint entropy and reusable joint laws, block entropy and its lazy profiles, conditional entropy by order, n-gram primitives, fixed blocks, sliding windows, total variation,
-Jensen–Shannon comparisons, subword complexity, raw LZ76 complexity and explicit normalization scales, normalized Jensen–Shannon statistical complexity, and optional
+Jensen–Shannon comparisons, Kullback–Leibler divergence, subword complexity, raw LZ76 complexity and explicit normalization scales, normalized Jensen–Shannon statistical complexity, and optional
 compression measurements and ordered NCD are implemented, including explicit Shannon logarithm bases. The [v0.1 readiness review](docs/releases/v0.1-readiness.md)
 records passing validation and remaining release-scope decisions. Dedicated fuzz
 campaigns, 100 MiB entropy benchmarks, and controlled peak-memory measurements
@@ -780,7 +812,7 @@ compression length, ratio, ordered NCD, sliding windows, fixed blocks, statistic
 Conditional entropy by order and block-entropy profiles are implemented. Joint
 distributions, joint entropy, mutual information and named normalized LZ76 variants
 are implemented, completing the agreed ten-increment list. Aligned-pair conditional
-entropy, self-information and empirical surprisal are also implemented. Other metrics, a
+entropy, self-information, empirical surprisal and Kullback–Leibler divergence are also implemented. Other metrics, a
 CLI, and bindings remain future work.
 
 ## License

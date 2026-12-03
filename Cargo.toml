@@ -140,3 +140,7 @@ harness = false
 [[bench]]
 name = "surprisal"
 harness = false
+
+[[bench]]
+name = "kl"
+harness = false

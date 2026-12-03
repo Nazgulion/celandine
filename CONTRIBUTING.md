@@ -29,6 +29,7 @@ cargo run --locked --example conditional_pair
 cargo run --locked --example surprisal
 cargo run --locked --example total_variation
 cargo run --locked --example jensen_shannon
+cargo run --locked --example kl
 cargo run --locked --example subword
 cargo run --locked --example lz76
 cargo run --locked --example lz76_normalized
@@ -86,6 +87,7 @@ python3 scripts/reference_conditional_pair.py --check
 python3 scripts/reference_surprisal.py --check
 python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
+python3 scripts/reference_kl.py --check
 python3 scripts/reference_subword.py --check
 python3 scripts/reference_lz76.py --check
 python3 scripts/reference_lz76_normalized.py --check
@@ -135,7 +137,7 @@ cargo test --manifest-path fuzz/Cargo.toml --locked --lib
 
 After installing the pinned fuzz tools documented there, run
 `python3 scripts/fuzz_campaign.py --runs 100000` for byte entropy, count imports
-with entropy parameters, n-gram operations, total variation/Jensen–Shannon
+with entropy parameters, n-gram operations, total variation/Jensen–Shannon/KL
 comparisons, bounded subword profiles, and LZ76 counts. Record the seed, limits, toolchain,
 and results. Preserve/minimize failures and add normal independently justified
 regression tests for defects. Fuzzing supplements numerical references and does
@@ -472,3 +474,20 @@ then `python3 scripts/benchmark_surprisal.py` and
 conditional-pair and mutual workloads must remain intact. See
 [verification](docs/references/surprisal.md), [fuzzing](docs/fuzzing/surprisal.md),
 and [performance](docs/benchmarks/surprisal.md).
+
+## Kullback–Leibler divergence
+
+Run `cargo run --locked --example kl` and `python3 scripts/reference_kl.py --check`.
+The 1,263 fixtures evaluate `sum p_i*ln(p_i/q_i)/ln 2` directly from exact
+rationals with 160-digit Decimal logarithms, including empty-before-infinity
+errors, zero-P bytes, missing bytes, unit count gaps near 2^62, proportional laws
+of different sizes and `2^64-1` totals. Preserve the argument order (reference
+law P first), `+inf` exactly when Q misses an observed byte, positive zero
+exactly for equal laws, no smoothing and the nonnegative count-product terms.
+Retain the Gibbs, cross-entropy, scaling, permutation, Pinsker and
+Jensen–Shannon properties and allocation-free checks. Run
+`python3 scripts/fuzz_campaign.py --target kl --runs 100000`, then
+`python3 scripts/benchmark_kl.py` and `python3 scripts/measure_memory.py --kl`
+sequentially. Historical surprisal and conditional-pair workloads must remain
+intact. See [verification](docs/references/kl.md), [fuzzing](docs/fuzzing/kl.md),
+and [performance](docs/benchmarks/kl.md).

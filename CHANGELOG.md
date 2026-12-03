@@ -2,6 +2,16 @@
 
 ## Unreleased — entropy, distance, sequence, and compression foundations
 
+- Add `divergence::kl_divergence(p, q)` and `kl_divergence_distribution(p, q)`:
+  Kullback–Leibler divergence D(P||Q) in bits, with the reference law P first.
+  Return `+inf` when P observes a byte Q never does, positive zero for equal or
+  proportional laws and `EmptyDistribution` (checked first) for an empty side.
+  Nothing is smoothed. Exact u128 count products and nonnegative terms keep
+  tiny divergences and never go negative, in O(256) time without allocation.
+- Add 1,263 independent 160-digit fixtures, Gibbs, cross-entropy, scaling,
+  permutation, Pinsker and Jensen–Shannon properties, a runnable example,
+  allocation checks, fuzzing and measured latency/memory evidence.
+
 - Add `information::self_information(p)` and `information::surprisal(b, d)`,
   in bits, with `InvalidProbability` and `EmptyDistribution` errors. Reject NaN,
   infinite and out-of-range probabilities without clamping; return `+inf` for

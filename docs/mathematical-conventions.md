@@ -291,7 +291,8 @@ Both byte and `_distribution` APIs return `Result<f64, EmptyDistribution>` and
 reject either empty sample, including two empties. The shared error's display
 message now says “comparison requires two nonempty distributions”; its public
 type/path and total variation's mathematical behavior are unchanged. No smoothing,
-pooling by sample size, adjustable weights/bases, or public KL API is introduced.
+pooling by sample size or adjustable weights/bases is introduced. Directed KL
+divergence is a separate API, described below.
 
 For `A` versus `AB`, the mixture is `(3/4,1/4)`, so divergence is
 `0.8112781244591328-0.5=0.31127812445913283` bits and distance is about
@@ -458,3 +459,18 @@ observed every time positive zero. Shannon entropy equals the probability-weight
 mean surprisal over observed bytes. No smoothing, pseudo-counts or sequence
 aggregates (mean, total or maximum surprisal) are implied. See
 [the definition](information/surprisal.md).
+
+## Kullback–Leibler divergence
+
+`divergence::kl_divergence(p, q)` and `divergence::kl_divergence_distribution(p, q)`
+return `D(P||Q) = sum over bytes with p_i > 0 of p_i*log2(p_i/q_i)` in bits,
+as `Result<f64, EmptyDistribution>`. The first argument is the reference law
+`P`, the second the comparison law `Q`; the quantity is asymmetric. Either
+empty input, including both, is an error, checked before support. A byte with
+`p_i > 0` and `q_i = 0` makes the result `+inf`; bytes with `p_i = 0`
+contribute nothing even when `q_i > 0`. Equal laws, including proportional count
+tables of different sizes, return positive zero; other finite values are
+positive and at most `log2(m)` for comparison sample size m. `AAAB` against
+`AB` gives `(3/4)log2(3) - 1 = 0.188722` bits; `AB` against `AAAB` gives
+`0.207519`. No smoothing, pseudo-counts or symmetrization is applied; the
+plan's smoothed variant is deferred. See [the definition](divergence/kl.md).
