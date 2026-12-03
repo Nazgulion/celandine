@@ -1618,6 +1618,125 @@ pub fn hellinger(input: &[u8]) {
     assert!(d >= bound * (1.0 - 1e-12) - 1e-15, "D={d:e} vs {bound:e}");
 }
 
+/// Mode byte, u64 split, two query bytes, then up to 1024 payload bytes.
+///
+/// Mode bit 0 selects the split (u64 modulo payload length plus one, or the
+/// midpoint). Bits 1-2 select the query: the raw bytes, the bytes at one aligned
+/// position (an observed pair), or bytes at two positions (both observed, maybe
+/// never together). Classification and sign are decided from integer counts;
+/// tiny values must lie between rigorous bounds of `ln(1+t)`.
+pub fn pointwise(input: &[u8]) {
+    use celandine::{
+        distribution::{LengthMismatch, joint_probabilities},
+        information::{
+            PointwiseMutualInformationError as Error, mutual_information_distribution,
+            pointwise_mutual_information as api,
+            pointwise_mutual_information_distribution as api_distribution,
+        },
+    };
+    let mode = input.first().copied().unwrap_or(0);
+    let raw = (
+        input.get(9).copied().unwrap_or(0),
+        input.get(10).copied().unwrap_or(0),
+    );
+    let payload = input.get(11..).unwrap_or_default();
+    let payload = &payload[..payload.len().min(1024)];
+    let split = if mode % 2 == 0 {
+        (word(input, 1) % (payload.len() as u64 + 1)) as usize
+    } else {
+        payload.len() / 2
+    };
+    let (x, y) = payload.split_at(split);
+    if x.len() != y.len() {
+        // Length precedes every other check, whatever the query.
+        let e = Err(Error::LengthMismatch(LengthMismatch {
+            x_len: x.len(),
+            y_len: y.len(),
+        }));
+        assert_eq!(api(x, y, raw), e);
+        assert_eq!(api(x, y, (x.first().copied().unwrap_or(0), 0)), e);
+        return;
+    }
+    let n = x.len();
+    let pair = match (mode >> 1) % 4 {
+        1 if n > 0 => {
+            let i = ((usize::from(raw.0) << 8) | usize::from(raw.1)) % n;
+            (x[i], y[i])
+        }
+        2 if n > 0 => (x[usize::from(raw.0) % n], y[usize::from(raw.1) % n]),
+        _ => raw,
+    };
+    let d = joint_probabilities(x, y).unwrap();
+    let result = api_distribution(&d, pair);
+    let bits = |r: Result<f64, Error>| r.map(f64::to_bits);
+    assert_eq!(bits(api(x, y, pair)), bits(result));
+    // PMI_xy(a,b) = PMI_yx(b,a), and bijective relabeling of each coordinate.
+    assert_eq!(bits(api(y, x, (pair.1, pair.0))), bits(result));
+    let rx: Vec<u8> = x.iter().map(|v| !v).collect();
+    let ry: Vec<u8> = y.iter().map(|v| v.rotate_left(3)).collect();
+    assert_eq!(
+        bits(api(&rx, &ry, (!pair.0, pair.1.rotate_left(3)))),
+        bits(result)
+    );
+    if n == 0 {
+        assert_eq!(result, Err(Error::EmptyDistribution));
+        return;
+    }
+    let (a, b) = pair;
+    let total = n as u128;
+    let cx = x.iter().filter(|&&v| v == a).count() as u128;
+    let cy = y.iter().filter(|&&v| v == b).count() as u128;
+    let c = x.iter().zip(y).filter(|&(&u, &v)| (u, v) == pair).count() as u128;
+    if cx == 0 || cy == 0 {
+        assert_eq!(result, Err(Error::UnobservedSymbol));
+    } else if c == 0 {
+        assert_eq!(result, Ok(f64::NEG_INFINITY));
+    } else {
+        let value = result.unwrap();
+        let (top, bottom) = (c * total, cx * cy);
+        match top.cmp(&bottom) {
+            std::cmp::Ordering::Equal => assert_eq!(value.to_bits(), 0.0f64.to_bits()),
+            std::cmp::Ordering::Greater => assert!(value > 0.0),
+            std::cmp::Ordering::Less => assert!(value < 0.0),
+        }
+        close(value, (top as f64 / bottom as f64).log2());
+        // With t = (top - bottom)/bottom > -1, t/(1+t) <= ln(1+t) <= t: both
+        // bounds are relative, so a lost or inflated tiny value fails.
+        let t = (top as f64 - bottom as f64) / bottom as f64;
+        let nats = value * LN_2;
+        let slack = 1e-12 * nats.abs();
+        assert!(
+            nats <= t + slack && nats >= t / (1.0 + t) - slack,
+            "{nats:e} vs t={t:e}"
+        );
+        // Bounds: -log2 N <= PMI <= min(-log2 p_x(a), -log2 p_y(b)), with
+        // equality on the right when one coordinate determines the other.
+        let hx = (total as f64 / cx as f64).log2();
+        let hy = (total as f64 / cy as f64).log2();
+        assert!(value <= hx.min(hy) + 1e-12 * hx.max(hy).max(1.0));
+        assert!(value >= -(total as f64).log2() - 1e-12 * (total as f64).log2().max(1.0));
+        if c == cy {
+            close(value, hx);
+        }
+        if c == cx {
+            close(value, hy);
+        }
+        // Doubling every count preserves the ratio.
+        let x2 = [x, x].concat();
+        let y2 = [y, y].concat();
+        close(api(&x2, &y2, pair).unwrap(), value);
+    }
+    // I(X;Y) is the probability-weighted mean of PMI over observed pairs.
+    if d.support_size() <= 128 {
+        let mean: f64 = d
+            .counts()
+            .counts()
+            .map(|(pair, count)| count as f64 / n as f64 * api_distribution(&d, pair).unwrap())
+            .sum();
+        close(mean, mutual_information_distribution(&d));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1645,6 +1764,7 @@ mod tests {
             ("surprisal", super::surprisal),
             ("kl", super::kl),
             ("hellinger", super::hellinger),
+            ("pointwise", super::pointwise),
         ] {
             let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("seeds")

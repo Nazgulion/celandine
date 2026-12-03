@@ -53,6 +53,59 @@ unsafe impl GlobalAlloc for CountingAllocator {
 static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 fn main() {
+    use celandine::information::{
+        pointwise_mutual_information, pointwise_mutual_information_distribution,
+    };
+    // Reuse derives both marginals on the stack; empty and mismatched byte
+    // calls return before building a joint table.
+    let large_x: Vec<u8> = (0..1024 * 1024).map(|i| (i % 251) as u8).collect();
+    let large_y: Vec<u8> = (0..1024 * 1024).map(|i| (i % 241) as u8).collect();
+    let all_bytes: Vec<u8> = (0..=255).collect();
+    for (x, y, pair) in [
+        (b"".as_slice(), b"".as_slice(), (0, 0)),
+        (b"AABB", b"XXYY", (b'A', b'X')),
+        (b"AABB", b"XXYY", (b'A', b'Y')),
+        (b"AABB", b"XXYY", (b'Z', b'X')),
+        (b"AABB", b"XYXY", (b'B', b'Y')),
+        (&all_bytes, &all_bytes, (7, 7)),
+        (&large_x, &large_y, (3, 3)),
+        (&large_x, &large_y, (3, 250)),
+    ] {
+        let d = celandine::distribution::joint_probabilities(x, y).unwrap();
+        let before = ALLOCATIONS.load(Ordering::Relaxed);
+        for _ in 0..3 {
+            let _ = black_box(pointwise_mutual_information_distribution(
+                black_box(&d),
+                black_box(pair),
+            ));
+        }
+        assert_eq!(
+            ALLOCATIONS.load(Ordering::Relaxed),
+            before,
+            "pointwise reuse allocated"
+        );
+    }
+    let before = ALLOCATIONS.load(Ordering::Relaxed);
+    for (x, y) in [
+        (b"".as_slice(), b"".as_slice()),
+        (b"AB", b"X"),
+        (b"", b"X"),
+        (&large_x, &large_y[1..]),
+    ] {
+        assert!(
+            black_box(pointwise_mutual_information(
+                black_box(x),
+                black_box(y),
+                (0, 0)
+            ))
+            .is_err()
+        );
+    }
+    assert_eq!(
+        ALLOCATIONS.load(Ordering::Relaxed),
+        before,
+        "pointwise empty/error allocated"
+    );
     use celandine::divergence::{hellinger_distance, hellinger_distance_distribution};
     let large_hellinger: Vec<u8> = (0..1024 * 1024).map(|i| (i % 251) as u8).collect();
     let all_bytes: Vec<u8> = (0..=255).collect();

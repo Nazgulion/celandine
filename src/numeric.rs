@@ -23,6 +23,27 @@ pub(crate) fn log2_ratio(numerator: usize, denominator: usize) -> f64 {
     }
 }
 
+// log2(numerator/denominator) for positive integers, exactly zero when equal.
+// Within a factor 1.5 of one, ln_1p of the exact integer difference keeps tiny
+// departures accurate; elsewhere log2 of the rounded ratio keeps powers of two exact.
+pub(crate) fn log2_ratio_wide(numerator: u128, denominator: u128) -> f64 {
+    if numerator == denominator {
+        return 0.0;
+    }
+    let difference = numerator.abs_diff(denominator);
+    if difference < denominator / 2 {
+        let relative = difference as f64 / denominator as f64;
+        let signed = if numerator > denominator {
+            relative
+        } else {
+            -relative
+        };
+        signed.ln_1p() / LN_2
+    } else {
+        (numerator as f64 / denominator as f64).log2()
+    }
+}
+
 // Kahan summation in caller-supplied order, without an intermediate vector.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct CompensatedSum {
@@ -97,7 +118,7 @@ pub(crate) fn divergence_term(a: u128, b: u128) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::divergence_term;
+    use super::{divergence_term, log2_ratio_wide};
     #[test]
     fn integer_product_gaps_survive_float_rounding() {
         let base = 1u128 << 120;
@@ -108,6 +129,54 @@ mod tests {
             let expected = 0.5 / b as f64;
             let actual = divergence_term(a, b);
             assert!(actual > 0.0 && (actual - expected).abs() <= expected * 1e-15);
+        }
+    }
+
+    #[test]
+    fn wide_log_ratios_keep_unit_gaps_powers_of_two_and_zero() {
+        assert_eq!(log2_ratio_wide(7, 7).to_bits(), 0.0_f64.to_bits());
+        let top = u128::MAX;
+        assert_eq!(log2_ratio_wide(top, top).to_bits(), 0.0_f64.to_bits());
+        // Products near 2^120 and 2^128 one apart round to the same f64, yet
+        // log2(1 +/- 1/b) = +/-1/(b ln 2) to within a relative 1/b.
+        for b in [1u128 << 120, top - 1] {
+            for (a, sign) in [(b + 1, 1.0), (b - 1, -1.0)] {
+                assert_eq!(a as f64, b as f64);
+                let expected = sign / (b as f64 * std::f64::consts::LN_2);
+                let actual = log2_ratio_wide(a, b);
+                assert!(
+                    (actual - expected).abs() <= expected.abs() * 1e-15,
+                    "{actual:e}"
+                );
+            }
+        }
+        // Exact powers of two on either side of one, including the ratios two
+        // and one half where the evaluation changes method.
+        for (a, b, expected) in [
+            (2, 1, 1.0),
+            (1, 2, -1.0),
+            (6, 3, 1.0),
+            (3, 6, -1.0),
+            (1 << 100, 1, 100.0),
+            (1, 1 << 127, -127.0),
+            (3 << 60, 3, 60.0),
+        ] {
+            assert_eq!(log2_ratio_wide(a, b), expected, "{a}/{b}");
+        }
+        // Either side of the switch at |a - b| = b/2 agrees with the definition.
+        for b in [10u128, 11, 1 << 70] {
+            for a in [
+                b / 2 - 1,
+                b / 2,
+                b / 2 + 1,
+                b + b / 2 - 1,
+                b + b / 2,
+                b + b / 2 + 1,
+            ] {
+                let expected = (a as f64 / b as f64).log2();
+                let actual = log2_ratio_wide(a, b);
+                assert!((actual - expected).abs() <= 4.0 * f64::EPSILON * expected.abs());
+            }
         }
     }
 }

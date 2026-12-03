@@ -170,3 +170,10 @@ path = "fuzz_targets/hellinger.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "pointwise"
+path = "fuzz_targets/pointwise.rs"
+test = false
+doc = false
+bench = false

@@ -17,8 +17,9 @@
 //!   [`entropy::conditional_entropy`] per aligned pair; and
 //!   [`entropy::conditional_entropy_order`] per byte given its preceding context.
 //! - [`information`]: [`information::self_information`] of a probability and
-//!   [`information::surprisal`] of a byte in an empirical law, and
-//!   [`information::mutual_information`] of aligned pairs.
+//!   [`information::surprisal`] of a byte in an empirical law,
+//!   [`information::mutual_information`] of aligned pairs, and
+//!   [`information::pointwise_mutual_information`] of one aligned byte pair.
 //! - [`divergence`]: total variation distance, Jensen–Shannon divergence and
 //!   its square-root distance, directed Kullback–Leibler divergence
 //!   [`divergence::kl_divergence`] (reference law first), and the symmetric

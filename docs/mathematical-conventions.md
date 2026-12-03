@@ -492,3 +492,21 @@ factor follows the project plan; texts that omit it report `sqrt(2)*H` in
 `[0, sqrt 2]`, and some call `H^2` the Hellinger distance. Bhattacharyya
 coefficient and distance APIs are not provided. See
 [the definition](divergence/hellinger.md).
+
+## Pointwise mutual information
+
+`information::pointwise_mutual_information(x, y, (a, b))` and
+`information::pointwise_mutual_information_distribution(d, (a, b))` return
+`PMI(a,b) = log2(p(a,b)/(p_x(a)*p_y(b))) = log2(c(a,b)*N/(c_x(a)*c_y(b)))` in
+bits for the aligned joint law, as `Result<f64, PointwiseMutualInformationError>`.
+The query is ordered: `a` is looked up in the first coordinate and `b` in the
+second, so `PMI_xy(a,b) = PMI_yx(b,a)`. Errors are checked in order:
+`LengthMismatch` (byte form, before counting), `EmptyDistribution`, then
+`UnobservedSymbol` when `c_x(a) = 0` or `c_y(b) = 0`, where the ratio is `0/0`.
+A pair never observed together although both bytes occur returns `-inf`.
+Exact independence for the pair (`c*N = c_x*c_y`) returns positive zero; other
+values are finite, nonzero and satisfy
+`-log2 N <= PMI <= min(-log2 p_x(a), -log2 p_y(b))`, with equality on the right
+when `c = c_x` or `c = c_y`. Mutual information is the probability-weighted
+mean of PMI over observed pairs. No smoothing, minimum count, normalized PMI
+or positive PMI is implied. See [the definition](information/pointwise.md).

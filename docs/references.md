@@ -180,3 +180,12 @@ Mathematik 136, 210–271, [DOI](https://doi.org/10.1515/crll.1909.136.210),
 Kakutani (1948) and Bhattacharyya (1943) on the affinity, and Gibbs and Su
 (2002) on normalization conventions and the total variation bounds, with the
 exact count-difference evaluation.
+
+## Pointwise mutual information
+
+[References and independent verification](references/pointwise.md) cover Fano
+(1961), *Transmission of Information: A Statistical Theory of Communications*,
+on the mutual information of individual events, and Church and Hanks (1990),
+*Word Association Norms, Mutual Information, and Lexicography*, Computational
+Linguistics 16(1), 22–29, [ACL Anthology](https://aclanthology.org/J90-1003/),
+on word association, with the exact count-product evaluation.

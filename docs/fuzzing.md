@@ -7,7 +7,7 @@ miss. Celandine uses LLVM's [libFuzzer](https://llvm.org/docs/LibFuzzer.html),
 through the Rust Fuzz project's [cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz/tutorial.html).
 It complements the independent high-precision fixtures and property tests.
 
-The twenty-two test-only targets live in a separate `fuzz/` Cargo workspace. Their
+The twenty-three test-only targets live in a separate `fuzz/` Cargo workspace. Their
 dependencies and nightly compiler requirements do not affect the public library
 or its Rust 1.90 minimum. The fuzz workspace explicitly enables the optional
 compression backend; ordinary consumers retain their own feature selection.
@@ -28,6 +28,7 @@ compression backend; ordinary consumers retain their own feature selection.
 | `ncd` | Three u64 sizes, a u16 split, up to 1024 bytes | Signed normalization, zero denominator, materialized ordered streams |
 | `windows` | Three little-endian u64 values (width, step, skip), 32 operation bytes, up to 256 bytes | Positional oracle, mixed front/back/skips, exact length, borrowed pointers, validation |
 | `blocks` | Two little-endian u64 values (width, skip), 32 operation bytes, up to 256 bytes | Complete partitions, original tail stability, mixed iterator operations, borrowing, errors |
+| `pointwise` | Mode byte, u64 split, two query bytes, up to 1024 payload bytes | Error precedence, classification, sign and zeros from integer counts, `ln(1+t)` relative bounds, upper/lower bounds and equality, swap, relabeling, doubling, byte/reuse agreement, mutual-information mean |
 | `hellinger` | Same three-mode layout as total variation | Bitwise symmetry and byte/count agreement, empty errors, range `[0, 1]` exactly, zero and disjoint-one rules in integers, relabeling, scaling and triangle inequality, two-sided triangular-discrimination bounds, TV sandwich, `1 - BC` and direct-definition identities, KL lower bound |
 | `kl` | Same three-mode layout as total variation; first sample/table is P, second Q | Empty-before-infinity errors, byte/count agreement, infinity and zero rules in integers, relabeling and scaling, `log2(m)` bound, relative Pinsker and chi-square bounds, signed-sum and Jensen–Shannon mixture identities |
 | `surprisal` | f64 probability bits, mode byte, up to 4096 bytes or 256 u64 counts | Domain classification, infinities and positive zeros, log references, monotonicity, halving, tiny-majority bounds, Shannon mean |
@@ -38,6 +39,8 @@ compression backend; ordinary consumers retain their own feature selection.
 | `conditional_order` | Mode byte, u64 order, up to 1025 bytes | Matched-sample chain-rule oracle, bounds, boundary zeros, order-zero Shannon, renaming and reuse |
 | `block_entropy` | Mode byte, u64 block length, up to 1024 bytes | Sorted-block entropy oracle, errors, bounds, empty zeros, reuse, reversal and byte renaming |
 | `statistical_complexity` | Mode byte, u64 alphabet size, up to 4096 bytes or 256 u64 counts | Error precedence, overflow, endpoints, positivity, byte/reuse agreement, direct entropy-mixture oracle |
+
+Pointwise mutual information uses at most 1035 bytes and 23 seeds. See [the campaign](fuzzing/pointwise.md).
 
 Hellinger distance uses at most 4105 bytes, 26 generated seeds and two retained oracle regressions. See [the campaign](fuzzing/hellinger.md).
 
@@ -140,7 +143,7 @@ The [Rust Fuzz setup guide](https://rust-fuzz.github.io/book/cargo-fuzz/setup.ht
 explains the nightly/sanitizer requirement. The committed fuzz lockfile pins
 `libfuzzer-sys` and transitive dependencies separately from the library lockfile.
 
-Replay the 379 generated seeds plus three retained oracle regression seeds with the supported stable compiler:
+Replay the 402 generated seeds plus three retained oracle regression seeds with the supported stable compiler:
 
 ```sh
 python3 scripts/fuzz_seeds.py --check

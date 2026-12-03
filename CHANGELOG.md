@@ -2,6 +2,21 @@
 
 ## Unreleased — entropy, distance, sequence, and compression foundations
 
+- Add `information::pointwise_mutual_information(x, y, (a, b))` and
+  `pointwise_mutual_information_distribution(d, (a, b))`: PMI
+  `log2(p(a,b)/(p_x(a)*p_y(b)))` in bits for one aligned byte pair, with `a` in
+  the first coordinate and `b` in the second. Positive zero for exact
+  independence, `-inf` when both bytes occur but never together, and
+  `PointwiseMutualInformationError` in the order `LengthMismatch`,
+  `EmptyDistribution`, `UnobservedSymbol` (a queried byte absent from its
+  coordinate). Exact `u128` count products, with `ln_1p` of their integer
+  difference near one, keep tiny values and exact powers of two. Reuse takes
+  O(s+256) time without allocation. Normalized and positive PMI are deferred.
+- Add 1,539 independent 120-digit fixtures, mutual-information mean,
+  upper-bound, swap, relabeling, scaling and product-law properties, a private
+  kernel test, a runnable example, allocation checks, fuzzing and measured
+  latency/memory evidence.
+
 - Add `divergence::hellinger_distance(x, y)` and
   `hellinger_distance_distribution(p, q)`: Hellinger distance
   `(1/sqrt 2)*sqrt(sum (sqrt p_i - sqrt q_i)^2)`, dimensionless in [0, 1] and

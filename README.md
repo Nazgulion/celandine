@@ -8,7 +8,7 @@ Entropy, information, complexity, and distance for finite sequences.
 
 The library implements **empirical Shannon, Hartley, Rényi, collision, min-entropy,
 and Tsallis entropy over bytes**, plus **fixed byte blocks, sliding byte windows, overlapping byte n-grams, counts, and
-empirical joint byte laws, joint entropy, aligned-pair conditional entropy, self-information and empirical surprisal, mutual information, block probabilities, block entropy, block-entropy profiles and conditional entropy by order**, and **total variation distance between byte
+empirical joint byte laws, joint entropy, aligned-pair conditional entropy, self-information and empirical surprisal, mutual information, pointwise mutual information of byte pairs, block probabilities, block entropy, block-entropy profiles and conditional entropy by order**, and **total variation distance between byte
 distributions**, plus **Jensen–Shannon divergence and distance**, **Kullback–Leibler divergence** and **Hellinger distance**, and **subword complexity and raw/normalized LZ76 complexity**, plus **normalized Jensen–Shannon statistical complexity**, and **optional compression measurements and ordered normalized compression distance**.
 It is one Rust library crate, with no runtime dependencies by default and
 no unsafe library code. Feature `compression-deflate` adds a pinned pure-Rust
@@ -34,6 +34,7 @@ offline; evidence links point to the reviewed repository revision.
 | [Aligned-pair conditional entropy](docs/entropy/conditional.md) | Measures uncertainty in the first byte sequence given aligned observations from the second. | Reveals empirical predictability with explicit direction and group weighting. |
 | [Self-information and surprisal](docs/information/surprisal.md) | Scores one outcome as -log2 of its probability, from a probability or a byte's exact empirical count. | Shows which bytes are rare and by how much; Shannon entropy is its frequency-weighted mean. |
 | [Mutual information](docs/information/mutual.md) | Measures shared information in aligned byte observations, in bits per pair. | Detects empirical dependence using stable joint/marginal counts. |
+| [Pointwise mutual information](docs/information/pointwise.md) | Scores one aligned byte pair as log2 of its joint probability over the product of its marginals, in bits. | Shows which pairs carry dependence and in which direction; mutual information is its probability-weighted mean. |
 | [Joint distributions and entropy](docs/entropy/joint.md) | Counts position-aligned byte pairs, exposes both marginals and measures their joint uncertainty. | Distinguishes pairings hidden by separate histograms; rejects unequal lengths. |
 | [Block-entropy profiles](docs/entropy/block_profile.md) | Lazily yields block entropy across positive lengths up to a caller-selected maximum, capped at input length. | Compares observed patterns at different scales while allowing bounded work. |
 | [Block entropy](docs/entropy/block.md) | Computes Shannon entropy of overlapping n-byte block frequencies, in bits per block. | Distinguishes local arrangements with the same byte histogram. |
@@ -396,6 +397,33 @@ nearly equal entropies. It does not establish causation or source independence.
 See [definition and history](docs/information/mutual.md),
 [verification](docs/references/mutual.md) and [measurements](docs/benchmarks/mutual.md).
 
+### Pointwise mutual information
+
+```rust
+use celandine::information::pointwise_mutual_information as pmi;
+assert_eq!(pmi(b"AABB", b"XXYY", (b'A', b'X')), Ok(1.0));
+assert_eq!(pmi(b"AABB", b"XYXY", (b'A', b'X')), Ok(0.0));
+assert_eq!(pmi(b"AABB", b"XXYY", (b'A', b'Y')), Ok(f64::NEG_INFINITY));
+let bits = pmi(b"AAAB", b"XXYX", (b'A', b'X')).unwrap();
+assert!((bits - (8.0f64 / 9.0).log2()).abs() < 1e-12); // -0.169925
+assert!(pmi(b"AABB", b"XXYY", (b'Z', b'X')).is_err()); // Z absent from x
+```
+
+`PMI(a,b) = log2(p(a,b)/(p_x(a)*p_y(b))) = log2(c(a,b)*N/(c_x(a)*c_y(b)))` in
+bits, with `a` looked up in the first input and `b` in the second. Positive
+values mean the pair co-occurs more often than independence predicts, negative
+less often, zero (positive zero) exactly as often; both bytes observed but
+never together give `-inf`. Errors come in order: `LengthMismatch`,
+`EmptyDistribution`, then `UnobservedSymbol` when a queried byte is absent from
+its coordinate (`0/0`). Values never exceed `min(-log2 p_x(a), -log2 p_y(b))`,
+and `PMI_xy(a,b) = PMI_yx(b,a)`. `pointwise_mutual_information_distribution`
+queries a reused `JointDistribution` in `O(s+256)` time without heap allocation;
+exact `u128` count products keep tiny values such as `1.3e-12` bits. Normalized
+and positive PMI are not provided. See
+[definition and history](docs/information/pointwise.md),
+[verification](docs/references/pointwise.md) and
+[measurements](docs/benchmarks/pointwise.md).
+
 ### Joint distributions and entropy
 
 ```rust
@@ -585,6 +613,7 @@ cargo run --locked --example conditional_order
 cargo run --locked --example block_profile
 cargo run --locked --example joint
 cargo run --locked --example mutual
+cargo run --locked --example pointwise
 cargo run --locked --example conditional_pair
 cargo run --locked --example surprisal
 cargo run --locked --example total_variation
@@ -669,6 +698,7 @@ parses and counts, and shows why reversing a sample can change the result.
 - [Self-information and surprisal](docs/information/surprisal.md), [verification](docs/references/surprisal.md), and [performance](docs/benchmarks/surprisal.md)
 - [Kullback–Leibler divergence](docs/divergence/kl.md), [verification](docs/references/kl.md), and [performance](docs/benchmarks/kl.md)
 - [Hellinger distance](docs/divergence/hellinger.md), [verification](docs/references/hellinger.md), and [performance](docs/benchmarks/hellinger.md)
+- [Pointwise mutual information](docs/information/pointwise.md), [verification](docs/references/pointwise.md), and [performance](docs/benchmarks/pointwise.md)
 - [Numerical behavior](docs/numerical-behavior.md)
 - [Toolchain, platform, and compatibility policy](docs/support.md)
 - [v0.1 readiness review](docs/releases/v0.1-readiness.md)
@@ -729,6 +759,7 @@ python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
 python3 scripts/reference_kl.py --check
 python3 scripts/reference_hellinger.py --check
+python3 scripts/reference_pointwise.py --check
 python3 scripts/reference_subword.py --check
 python3 scripts/reference_lz76.py --check
 python3 scripts/reference_lz76_normalized.py --check
@@ -747,6 +778,7 @@ cargo bench --locked --bench total_variation
 cargo bench --locked --bench jensen_shannon
 cargo bench --locked --bench kl
 cargo bench --locked --bench hellinger
+cargo bench --locked --bench pointwise
 cargo bench --locked --bench subword
 cargo bench --locked --bench lz76
 cargo bench --locked --bench lz76_normalized
@@ -836,7 +868,12 @@ zero and disjoint-one checks, triangle inequality, Bhattacharyya identity, total
 variation sandwich, KL bound, scaling and permutation properties, allocation
 checks, fuzzing and measurements.
 
-The six byte entropy measures, aligned-pair conditional entropy, self-information and surprisal, mutual information, joint entropy and reusable joint laws, block entropy and its lazy profiles, conditional entropy by order, n-gram primitives, fixed blocks, sliding windows, total variation,
+Pointwise mutual information adds 1,539 independent 120-digit fixtures, error
+precedence, `-inf` and positive-zero checks, tiny-value relative checks, the
+mutual-information mean, upper-bound, swap, relabeling and scaling properties,
+allocation checks, fuzzing and measurements.
+
+The six byte entropy measures, aligned-pair conditional entropy, self-information and surprisal, mutual information and pointwise mutual information, joint entropy and reusable joint laws, block entropy and its lazy profiles, conditional entropy by order, n-gram primitives, fixed blocks, sliding windows, total variation,
 Jensen–Shannon comparisons, Kullback–Leibler divergence, Hellinger distance, subword complexity, raw LZ76 complexity and explicit normalization scales, normalized Jensen–Shannon statistical complexity, and optional
 compression measurements and ordered NCD are implemented, including explicit Shannon logarithm bases. The [v0.1 readiness review](docs/releases/v0.1-readiness.md)
 records passing validation and remaining release-scope decisions. Dedicated fuzz
@@ -849,7 +886,7 @@ compression length, ratio, ordered NCD, sliding windows, fixed blocks, statistic
 Conditional entropy by order and block-entropy profiles are implemented. Joint
 distributions, joint entropy, mutual information and named normalized LZ76 variants
 are implemented, completing the agreed ten-increment list. Aligned-pair conditional
-entropy, self-information, empirical surprisal, Kullback–Leibler divergence and Hellinger distance are also implemented. Other metrics, a
+entropy, self-information, empirical surprisal, Kullback–Leibler divergence, Hellinger distance and pointwise mutual information are also implemented. Other metrics, a
 CLI, and bindings remain future work.
 
 ## License

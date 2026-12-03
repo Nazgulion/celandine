@@ -148,3 +148,7 @@ harness = false
 [[bench]]
 name = "hellinger"
 harness = false
+
+[[bench]]
+name = "pointwise"
+harness = false

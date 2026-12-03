@@ -31,6 +31,7 @@ cargo run --locked --example total_variation
 cargo run --locked --example jensen_shannon
 cargo run --locked --example kl
 cargo run --locked --example hellinger
+cargo run --locked --example pointwise
 cargo run --locked --example subword
 cargo run --locked --example lz76
 cargo run --locked --example lz76_normalized
@@ -90,6 +91,7 @@ python3 scripts/reference_total_variation.py --check
 python3 scripts/reference_jensen_shannon.py --check
 python3 scripts/reference_kl.py --check
 python3 scripts/reference_hellinger.py --check
+python3 scripts/reference_pointwise.py --check
 python3 scripts/reference_subword.py --check
 python3 scripts/reference_lz76.py --check
 python3 scripts/reference_lz76_normalized.py --check
@@ -140,7 +142,7 @@ cargo test --manifest-path fuzz/Cargo.toml --locked --lib
 After installing the pinned fuzz tools documented there, run
 `python3 scripts/fuzz_campaign.py --runs 100000` for byte entropy, count imports
 with entropy parameters, n-gram operations, total variation/Jensen–Shannon/KL/Hellinger
-comparisons, bounded subword profiles, and LZ76 counts. Record the seed, limits, toolchain,
+comparisons, pointwise mutual information queries, bounded subword profiles, and LZ76 counts. Record the seed, limits, toolchain,
 and results. Preserve/minimize failures and add normal independently justified
 regression tests for defects. Fuzzing supplements numerical references and does
 not replace performance measurements.
@@ -513,3 +515,26 @@ and permutation properties and allocation-free checks. Run
 surprisal workloads must remain intact. See
 [verification](docs/references/hellinger.md), [fuzzing](docs/fuzzing/hellinger.md),
 and [performance](docs/benchmarks/hellinger.md).
+
+## Pointwise mutual information
+
+Run `cargo run --locked --example pointwise` and
+`python3 scripts/reference_pointwise.py --check`. The 1,539 fixtures evaluate
+`log2(c*N/(c_x*c_y))` from exact reduced rationals with 120-digit Decimal
+logarithms, including every error class and its precedence (unpaired tails,
+empty laws, bytes absent from either coordinate), `-inf` for absent pairs,
+exact product laws, powers of two down to `-16`, pairs at the upper bound and
+near-independent laws with `ad - bc = +/-1` up to `k = 2^19`. Preserve the query
+orientation (`a` in the first input, `b` in the second), error order
+`LengthMismatch`, `EmptyDistribution`, `UnobservedSymbol`, positive zero exactly
+for `c*N = c_x*c_y`, `-inf` only when both bytes occur, no smoothing or
+normalization, and the exact `u128` products with `ln_1p` of their integer
+difference near one. Retain the mutual-information mean, upper-bound, swap,
+relabeling, scaling and product-law properties, the private kernel test and
+allocation-free reuse. Run
+`python3 scripts/fuzz_campaign.py --target pointwise --runs 100000`, then
+`python3 scripts/benchmark_pointwise.py` and
+`python3 scripts/measure_memory.py --pointwise` sequentially. Historical
+Hellinger, mutual, joint and conditional-pair workloads must remain intact. See
+[verification](docs/references/pointwise.md), [fuzzing](docs/fuzzing/pointwise.md),
+and [performance](docs/benchmarks/pointwise.md).

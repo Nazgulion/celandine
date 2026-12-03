@@ -440,3 +440,28 @@ do not depend on a platform math library. Independent 160-digit fixtures
 zeros and exact ones are checked bitwise, and the largest observed errors
 were `1.1e-16` absolute and `2.6e-16` relative. The cost is `O(256)` time and constant storage without
 heap allocation.
+
+## Pointwise mutual information
+
+[Pointwise mutual information](information/pointwise.md) never divides rounded
+probabilities. Both count products `A = c(a,b)*N` and `B = c_x(a)*c_y(b)` are
+exact `u128` integers on supported targets, since every count is at most
+64 bits. The private kernel returns exact zero when `A = B`. When
+`|A - B| < B/2` (ratios between about 0.5 and 1.5) it evaluates
+`ln_1p(±|A - B|/B)/ln 2`, with `|A - B|` formed exactly in integers and rounded
+once on conversion, so departures from independence far below `f64` resolution
+of the products keep their sign and relative accuracy. Otherwise it evaluates
+`log2(A/B)` of the rounded quotient, where `|PMI|` is at least about 0.58 bits;
+exact powers of two (ratios 2, 1/2, 1/4, ...) give exact integers. The byte
+form builds the sparse joint table (`O(N log(s+1))` time, `O(s)` heap); the
+reusable form derives both marginal counts in `O(s+256)` time with no heap
+allocation.
+
+For counts `[[k+1, k], [k+2, k+1]]` with `k = 2^19`, `A - B = 1` with
+`B = 1099515822083`, and the result is `1.3121184906e-12` bits; dividing the
+rounded probabilities gives `1.3121234960e-12` (relative error `3.8e-6`).
+A private test checks unit gaps between products near `2^120` and `2^128`,
+which convert to the same `f64`, within `1e-15` relative of `±1/(B ln 2)`.
+Independent 120-digit fixtures (1,539) use `1e-12` absolute and, below
+`1e-6` bits, `1e-12` relative tolerance; zeros, `-inf` and errors must match
+exactly. Platform logarithms need not be bit-identical across targets.

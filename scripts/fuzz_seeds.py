@@ -294,6 +294,43 @@ def seeds():
         x=b"".join(bytes([a])*c for (a,b),c in zip(pairs,counts))
         y=b"".join(bytes([b])*c for (a,b),c in zip(pairs,counts))
         yield "mutual",name,b"\0"+struct.pack("<Q",len(x))+x+y
+    # PMI: mode byte, u64 split, query bytes (a, b), then x followed by y.
+    # Mode bits 1-2: 0 raw query, 1 pair at one position, 2 bytes at two positions.
+    def pointwise(mode, split, query, x, y):
+        return bytes([mode]) + struct.pack("<Q", split) + bytes(query) + x + y
+
+    def table(cells):
+        x = b"".join(bytes([a]) * c for (a, _), c in cells)
+        y = b"".join(bytes([b]) * c for (_, b), c in cells)
+        return x, y
+
+    A, B, X, Y, Z = b"ABXYZ"
+    for name, query, x, y in [
+        ("empty", (0, 0), b"", b""), ("worked", (A, X), b"AABB", b"XXYY"),
+        ("absent_pair", (A, Y), b"AABB", b"XXYY"), ("independent", (A, X), b"AABB", b"XYXY"),
+        ("unobserved_x", (Z, X), b"AABB", b"XXYY"), ("unobserved_y", (A, Z), b"AABB", b"XXYY"),
+        ("swapped_query", (X, A), b"AABB", b"XXYY"), ("weighted", (A, X), b"AAAB", b"XXYX"),
+        ("bound", (B, Y), b"AAAB", b"XXXY"), ("left_empty", (A, X), b"", b"AB"),
+        ("right_empty", (A, X), b"AB", b""), ("unequal", (A, X), b"AB", b"X"),
+        ("rare", (B, Y), b"A" * 511 + b"B", b"X" * 511 + b"Y"),
+        ("binary", (0, 255), b"\0\xff\0", b"\xff\0\0"),
+    ]:
+        yield "pointwise", name, pointwise(0, len(x), query, x, y)
+    k1, k2 = 127, 126
+    for name, query, cells in [
+        ("near_positive", (0, 0), [((0, 0), k1 + 1), ((0, 1), k1), ((1, 0), k1 + 2), ((1, 1), k1 + 1)]),
+        ("near_negative", (0, 0), [((0, 0), k2), ((0, 1), k2 + 1), ((1, 0), k2 + 1), ((1, 1), k2 + 2)]),
+        ("ratio_half", (0, 0), [((0, 0), 1), ((0, 1), 3), ((1, 0), 3), ((1, 1), 1)]),
+        ("product", (2, 9), [((a, b), (a + 1) * (b - 6)) for a in range(3) for b in range(7, 10)]),
+    ]:
+        x, y = table(cells)
+        yield "pointwise", name, pointwise(0, len(x), query, x, y)
+    everything = bytes(range(256))
+    yield "pointwise", "all_bytes_position", pointwise(2, 256, (1, 2), everything, everything[::-1])
+    yield "pointwise", "all_bytes_two_positions", pointwise(4, 256, (3, 9), everything, everything[::-1])
+    yield "pointwise", "midpoint", pointwise(1, 2**64 - 1, (A, X), b"AABB", b"XYXY")
+    yield "pointwise", "raw_empty", b""
+    yield "pointwise", "short", b"\xff"
     k = 1 << 50
     for offset in [-2, -1, 0, 1, 2]:
         pairs = [(3*k+offset, k), (k, 3*k+offset)]

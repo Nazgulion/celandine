@@ -94,5 +94,17 @@ class MemoryWorkloadTests(unittest.TestCase):
         cases = list(measure_memory.hellinger_cases())
         self.assertEqual(len(cases), 51)
         self.assertEqual({c[0] for c in cases}, {'input','hellinger','hellinger_reuse'})
+    def test_pointwise_preserves_existing_workloads(self):
+        self.assertEqual({c[0] for c in measure_memory.hellinger_cases()}, {'input','hellinger','hellinger_reuse'})
+        self.assertEqual(len(list(measure_memory.hellinger_cases())), 51)
+        self.assertEqual({c[0] for c in measure_memory.mutual_cases()}, {'mutual_input','mutual','mutual_reuse'})
+        self.assertEqual(len(list(measure_memory.mutual_cases())), 51)
+        self.assertEqual({c[0] for c in measure_memory.conditional_pair_cases()}, {'conditional_pair_input','conditional_pair','conditional_pair_reuse'})
+        self.assertEqual({c[0] for c in measure_memory.joint_cases()}, {'joint_input','joint_counts','joint_entropy','joint_reuse','joint_marginals'})
+        for workloads in [measure_memory.cases(True), measure_memory.cases(False), measure_memory.lz76_cases(), measure_memory.subword_cases(), measure_memory.surprisal_cases(), measure_memory.kl_cases(), measure_memory.hellinger_cases(), measure_memory.mutual_cases(), measure_memory.joint_cases(), measure_memory.conditional_pair_cases()]:
+            self.assertTrue({'pointwise_input','pointwise','pointwise_reuse'}.isdisjoint({c[0] for c in workloads}))
+        cases = list(measure_memory.pointwise_cases())
+        self.assertEqual(len(cases), 51)
+        self.assertEqual({c[0] for c in cases}, {'pointwise_input','pointwise','pointwise_reuse'})
 
 if __name__ == '__main__': unittest.main()

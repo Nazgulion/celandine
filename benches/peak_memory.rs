@@ -16,7 +16,8 @@ use celandine::divergence::{
 };
 use celandine::entropy::*;
 use celandine::information::{
-    mutual_information, mutual_information_distribution, self_information, surprisal,
+    mutual_information, mutual_information_distribution, pointwise_mutual_information,
+    pointwise_mutual_information_distribution, self_information, surprisal,
 };
 use celandine::transforms::ngrams;
 use std::hint::black_box;
@@ -90,16 +91,34 @@ fn surprisal_all(d: &Distribution) {
     }
 }
 
+// The first aligned pair is observed in every nonempty sample; empty samples
+// query (0, 0) and take the EmptyDistribution path.
+fn first_pair(x: &[u8], y: &[u8]) -> (u8, u8) {
+    (
+        x.first().copied().unwrap_or(0),
+        y.first().copied().unwrap_or(0),
+    )
+}
+
 fn run_joint(operation: &str, x: &[u8], y: &[u8]) -> (usize, usize, usize) {
     use celandine::distribution::{joint_counts, joint_probabilities};
     use celandine::entropy::{conditional_entropy, conditional_entropy_distribution};
     if matches!(
         operation,
-        "joint_reuse" | "joint_marginals" | "mutual_reuse" | "conditional_pair_reuse"
+        "joint_reuse"
+            | "joint_marginals"
+            | "mutual_reuse"
+            | "conditional_pair_reuse"
+            | "pointwise_reuse"
     ) {
         let d = joint_probabilities(x, y).unwrap();
         return peak_allocator::measure(|| {
-            if operation == "conditional_pair_reuse" {
+            if operation == "pointwise_reuse" {
+                let _ = black_box(pointwise_mutual_information_distribution(
+                    black_box(&d),
+                    black_box(first_pair(x, y)),
+                ));
+            } else if operation == "conditional_pair_reuse" {
                 black_box(conditional_entropy_distribution(black_box(&d)));
             } else if operation == "mutual_reuse" {
                 black_box(mutual_information_distribution(black_box(&d)));
@@ -113,7 +132,15 @@ fn run_joint(operation: &str, x: &[u8], y: &[u8]) -> (usize, usize, usize) {
         });
     }
     peak_allocator::measure(|| match operation {
-        "joint_input" | "mutual_input" | "conditional_pair_input" => 0,
+        "joint_input" | "mutual_input" | "conditional_pair_input" | "pointwise_input" => 0,
+        "pointwise" => {
+            let _ = black_box(pointwise_mutual_information(
+                black_box(x),
+                black_box(y),
+                black_box(first_pair(x, y)),
+            ));
+            0
+        }
         "conditional_pair" => {
             black_box(conditional_entropy(black_box(x), black_box(y)).unwrap());
             0
@@ -413,6 +440,11 @@ fn main() {
         assert_eq!(run_joint("mutual", b"", b""), (0, 0, 0));
         assert!(run_joint("mutual", b"AB", b"XY").1 > 0);
         assert_eq!(run_joint("mutual_reuse", b"AB", b"XY"), (2, 0, 0));
+        assert_eq!(run_joint("pointwise_input", b"AB", b"XY"), (0, 0, 0));
+        assert_eq!(run_joint("pointwise", b"", b""), (0, 0, 0));
+        assert!(run_joint("pointwise", b"AB", b"XY").1 > 0);
+        assert_eq!(run_joint("pointwise_reuse", b"AB", b"XY"), (2, 0, 0));
+        assert_eq!(run_joint("pointwise_reuse", b"", b""), (0, 0, 0));
         assert_eq!(run_joint("joint_counts", b"", b""), (0, 0, 0));
         assert!(run_joint("joint_counts", b"AB", b"XY").1 > 0);
         assert!(run_joint("joint_entropy", b"AB", b"XY").1 > 0);
@@ -500,6 +532,9 @@ fn main() {
             | "conditional_pair"
             | "conditional_pair_input"
             | "conditional_pair_reuse"
+            | "pointwise"
+            | "pointwise_input"
+            | "pointwise_reuse"
             | "joint_input"
             | "joint_counts"
             | "joint_entropy"
@@ -568,6 +603,9 @@ fn main() {
                 | "conditional_pair"
                 | "conditional_pair_input"
                 | "conditional_pair_reuse"
+                | "pointwise"
+                | "pointwise_input"
+                | "pointwise_reuse"
         )
     {
         let (mut x, mut y) = joint_input::input(size, shape);

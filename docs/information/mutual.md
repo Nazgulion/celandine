@@ -16,7 +16,9 @@ p_x(a) = sum_b p(a,b); p_y(b) = sum_a p(a,b)
 ```
 
 Here a,b are byte values. The sum visits positive joint probabilities; zero
-joint cells contribute zero in this formula. A positive joint count guarantees
+joint cells contribute zero in this formula. Each logarithm is the
+[pointwise mutual information](pointwise.md) of its pair, so I is their
+probability-weighted mean. A positive joint count guarantees
 positive marginal counts. Units are **bits per pair**, without normalization,
 division by two, or multiplication by N. Equivalently, I=H(X)+H(Y)-H(X,Y), with
 all three entropies derived from the same observations.
