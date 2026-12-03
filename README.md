@@ -16,10 +16,12 @@ zlib encoder; the compressor interface itself stays dependency-free. Single-byte
 extraction allocate no heap memory; n-gram count tables allocate storage for observed blocks.
 The broader project plan describes future work, not currently available APIs.
 
-Open the [interactive HTML coverage matrix](docs/project-matrix.html) in a browser
+Open the [interactive HTML coverage matrix](https://nazgulion.github.io/celandine/project-matrix.html)
+(served by GitHub Pages from [`docs/project-matrix.html`](docs/project-matrix.html))
 for a searchable snapshot of implemented capabilities, validation evidence,
-remaining gaps and proposed next increments. Download the HTML to explore it
-offline; evidence links point to the reviewed repository revision.
+remaining gaps and proposed next increments. GitHub's file view shows only the
+HTML source; download the file to explore it offline. Evidence links point to
+the reviewed repository revision.
 
 ## What is implemented and why
 
