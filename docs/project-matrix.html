@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Celandine capability and evidence matrix: implemented Rust APIs, remaining roadmap, and proposed next increments. Repository snapshot 94731e3.">
+<meta name="description" content="Celandine capability and evidence matrix: implemented Rust APIs, remaining roadmap, and proposed next increments. Repository snapshot e547af8.">
 <title>Celandine — Capabilities & coverage</title>
 <style>
 :root{--bg:#f5f5f0;--surface:#fff;--ink:#1e2e32;--muted:#55656b;--line:#d9dfdc;--soft:#edf0ea;--accent:#156b57;--accent-bg:#e0f1e9;--amber:#805600;--amber-bg:#fff2cc;--blue:#325fa3;--blue-bg:#eaf0fc;--research:#73588c;--research-bg:#f0eafa;--nav:#173d35;--shadow:0 12px 36px #203a2910;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -18,18 +18,18 @@
 <a class="skip" href="#matrix-heading">Skip to coverage matrix</a>
 <header class="topbar"><div class="wrap"><div class="brand"><span class="flower" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Celandine<span>Project atlas</span></div><nav aria-label="Page navigation"><a href="#next">Next increments</a><a href="#matrix-heading">Coverage</a><a href="#delivery">Release status</a><button class="button" id="theme" aria-label="Switch to dark theme">Dark theme</button></nav></div></header>
 <main class="wrap">
-<section class="hero" aria-labelledby="page-title"><div><div class="eyebrow">Finite sequences. Explicit mathematics.</div><h1 id="page-title">Capabilities<br>&amp; coverage.</h1><p>What Celandine can measure today, the evidence behind it, and the gaps to close next.</p></div><aside class="snapshot"><div class="eyebrow">Repository snapshot · 05 Nov 2026</div><strong>Rust library · bytes first · MIT</strong><p>Based on <a data-source="src/lib.rs">94731e3</a> and the authoritative project plan. All ten agreed breadth increments and aligned-pair conditional entropy are implemented. Future priorities below are proposals.</p><span class="pill partial">v0.1.0 manifest · publishing disabled</span></aside></section>
-<section class="stats" aria-label="Snapshot summary"><div class="stat"><strong id="implemented-count">29</strong><span>Implemented capability groups</span><small>Grouped APIs, not function counts</small></div><div class="stat"><strong>10 / 10</strong><span>Agreed breadth increments complete</span><small>Does not mean the full roadmap is done</small></div><div class="stat"><strong>19</strong><span>Dedicated fuzz targets</span><small>300 generated + 1 retained seed</small></div><div class="stat"><strong>0</strong><span>Default runtime dependencies</span><small>Optional fixed zlib backend</small></div></section>
-<section id="next" aria-labelledby="next-heading"><div class="section-head"><div><h2 id="next-heading"><span class="section-number">01</span>A proposed next sequence</h2><p>Build on the current foundations. Each increment still needs its own definition, validation and review.</p></div><span class="pill next">Proposed · not yet scheduled</span></div><div class="next-layout"><article class="next-featured"><div class="eyebrow">01 / Recommended next increment</div><h3>Self-information<br>&amp; surprisal</h3><p>Measure the surprise of one probability or a symbol under a supplied law. This adds a low-level building block alongside the existing aggregate entropies.</p><p>Define zero probabilities, absent symbols and validation explicitly before implementation.</p><button class="button" data-open="surprisal">See scope in the matrix ↗</button></article><div class="queue" id="queue"></div></div></section>
+<section class="hero" aria-labelledby="page-title"><div><div class="eyebrow">Finite sequences. Explicit mathematics.</div><h1 id="page-title">Capabilities<br>&amp; coverage.</h1><p>What Celandine can measure today, the evidence behind it, and the gaps to close next.</p></div><aside class="snapshot"><div class="eyebrow">Repository snapshot · 03 Dec 2026</div><strong>Rust library · bytes first · MIT</strong><p>Based on <a data-source="src/lib.rs">e547af8</a> and the authoritative project plan. All ten agreed breadth increments and the four v0.2 completion increments are done: self-information and surprisal, KL divergence, Hellinger distance and pointwise mutual information.</p><span class="pill partial">v0.1.0 manifest · publishing disabled</span></aside></section>
+<section class="stats" aria-label="Snapshot summary"><div class="stat"><strong id="implemented-count">29</strong><span>Implemented capability groups</span><small>Grouped APIs, not function counts</small></div><div class="stat"><strong>10 / 10</strong><span>Agreed breadth increments complete</span><small>Does not mean the full roadmap is done</small></div><div class="stat"><strong>23</strong><span>Dedicated fuzz targets</span><small>402 generated + 3 retained seeds</small></div><div class="stat"><strong>0</strong><span>Default runtime dependencies</span><small>Optional fixed zlib backend</small></div></section>
+<section id="next" aria-labelledby="next-heading"><div class="section-head"><div><h2 id="next-heading"><span class="section-number">01</span>A proposed next sequence</h2><p>Build on the current foundations. Each increment still needs its own definition, validation and review.</p></div><span class="pill next">Proposed · not yet scheduled</span></div><div class="next-layout"><article class="next-featured"><div class="eyebrow">01 / Recommended next increment</div><h3>Bhattacharyya<br>coefficient &amp; distance</h3><p>Measure the overlap of two byte laws as BC = Σ√(p_i q_i) and its log distance. The v0.2 information core is complete; this finishes the plan's divergence family.</p><p>Hellinger already evaluates the coefficient from exact count products; the remaining decisions are the distance convention and disjoint-support behavior.</p><button class="button" data-open="bhattacharyya">See scope in the matrix ↗</button></article><div class="queue" id="queue"></div></div></section>
 <section aria-labelledby="matrix-heading"><div class="section-head"><div><h2 id="matrix-heading"><span class="section-number">02</span>The capability matrix</h2><p>Expand a capability for its API, formula, worked example and limits. Scroll the table sideways on smaller screens to see all evidence columns.</p></div><div style="display:flex;gap:8px"><button class="button" id="export">Export visible CSV</button><button class="button" id="print">Print / PDF</button></div></div>
 <div class="matrix"><div class="toolbar"><div class="filter-line"><div class="field search"><label for="search">Find a capability</label><input type="search" id="search" placeholder="Search metrics, APIs, examples or limitations…" autocomplete="off"></div><div class="field"><label for="category">Category</label><select id="category"><option value="all">All categories</option></select></div><button class="button" id="reset">Reset filters</button></div><div class="filters" id="filters" role="group" aria-label="Filter by implementation status"></div></div><div class="results-line"><span id="results" role="status" aria-live="polite"></span><div class="legend"><span><i class="dot"></i>Implemented</span><span><i class="dot partial"></i>Partial</span><span><i class="dot next"></i>Proposed next</span><span><i class="dot research"></i>Research</span></div></div>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Capability matrix; scroll horizontally on small screens"><table><caption>✓ = linked evidence exists for the implemented scope; evidence may be shared across related APIs. — = no implementation evidence claimed. This is a capability inventory, not a line-coverage percentage.</caption><thead><tr><th class="feature-col" scope="col">Capability / scope</th><th class="status-col" scope="col">Status</th><th class="purpose-col" scope="col">What it lets you do</th><th class="evidence-col" scope="col"><abbr title="Canonical, property, or regression tests">Tests</abbr></th><th class="evidence-col" scope="col"><abbr title="Independent reference verification">Ref.</abbr></th><th class="evidence-col" scope="col">Example</th><th class="evidence-col" scope="col">Fuzz</th><th class="evidence-col" scope="col"><abbr title="Recorded performance measurements">Perf.</abbr></th><th class="evidence-col" scope="col">Docs</th></tr></thead><tbody id="matrix-body"></tbody></table><div class="empty" id="empty" hidden><strong>No matching capabilities.</strong><p>Try another term or reset the filters.</p><button class="button" id="empty-reset">Reset filters</button></div></div></div>
 <noscript><p class="notice">Enable JavaScript to explore the matrix. The library currently includes six byte entropy families, joint, conditional and block entropy, mutual information, TV/JS comparisons, sequence complexity, byte transforms and optional compression. See the README and project plan for the full inventory.</p></noscript>
 <div class="notes"><div class="note"><strong>Empirical quantities ≠ source guarantees</strong><p>Frequency-based metrics describe the observed law. LZ and compressor scores do not certify randomness or compute true Kolmogorov complexity.</p></div><div class="note"><strong>Context support is only partial</strong><p>Order-based conditional entropy uses context counts internally. A general public context transform or conditional-distribution API is still missing.</p></div><div class="note"><strong>Coverage has practical limits</strong><p>Linux x86-64 is the tested runtime baseline. Diverse-input LZ parsing remains quadratic; high-order profiles can be costly.</p></div></div></section>
 <section id="delivery" aria-labelledby="delivery-heading"><div class="section-head"><div><h2 id="delivery-heading"><span class="section-number">03</span>Delivery &amp; release readiness</h2><p>Feature breadth and package publication are separate milestones.</p></div></div><div class="delivery"><article><h3>Established development coverage</h3><ul class="check-list"><li><span class="tick">✓</span><span>Rust 1.90, edition 2024; no unsafe code in the library.</span></li><li><span class="tick">✓</span><span>Default / all-feature debug and release tests; Clippy, rustdoc and runnable examples.</span></li><li><span class="tick">✓</span><span>Independent references, retained fuzz campaigns and measured performance evidence.</span></li><li><span class="tick">✓</span><span>Isolated allocation checks, heap/RSS probes and package verification.</span></li><li><span class="tick">✓</span><span>MIT-only license, mathematical conventions and support policy.</span></li></ul><p><a data-source="CONTRIBUTING.md">Validation workflow ↗</a> &nbsp; <a data-source="docs/support.md">Support boundaries ↗</a></p><p class="muted" style="font-size:12px">Evidence is historical and scoped to linked revisions and workloads. This page does not fetch live CI status.</p></article><article><h3>Still needed before a formal release</h3><ul class="check-list"><li><span class="todo">○</span><span>Refresh the historical readiness audit: joint laws and later breadth features are now implemented.</span></li><li><span class="todo">○</span><span>Resolve foundation scope: probability-vector imports, public context APIs and generic counts versus a byte/count-only release.</span></li><li><span class="todo">○</span><span>Finalize the release changelog and verify a clean release commit and its CI results.</span></li><li><span class="todo">○</span><span>Authorize tagging and publishing separately. Cargo still declares publish = false.</span></li></ul><p><a data-source="docs/releases/v0.1-readiness.md">Historical readiness audit ↗</a> &nbsp; <a data-source="Cargo.toml">Current manifest ↗</a></p><p class="muted" style="font-size:12px">Windows/macOS runtime validation, broader platform support, CLI and bindings remain future work. Roadmap versions are planning labels, not shipped releases.</p></article></div>
-<div class="milestones" aria-label="Completed agreed increments"><span>✓ NCD</span><span>✓ Windows</span><span>✓ Fixed blocks</span><span>✓ JS complexity</span><span>✓ Block entropy</span><span>✓ Conditional order</span><span>✓ Block profiles</span><span>✓ Joint laws / entropy</span><span>✓ Mutual information</span><span>✓ LZ76 scales</span></div></section>
+<div class="milestones" aria-label="Completed agreed increments"><span>✓ NCD</span><span>✓ Windows</span><span>✓ Fixed blocks</span><span>✓ JS complexity</span><span>✓ Block entropy</span><span>✓ Conditional order</span><span>✓ Block profiles</span><span>✓ Joint laws / entropy</span><span>✓ Mutual information</span><span>✓ LZ76 scales</span><span>✓ Surprisal</span><span>✓ KL</span><span>✓ Hellinger</span><span>✓ PMI</span></div></section>
 </main>
-<footer><div class="wrap"><p>Snapshot of Celandine at 94731e3 · 05 Nov 2026. The matrix groups related public APIs and selected roadmap families; it is not an exhaustive count of every future metric. Works offline; source and evidence links require network access. No external scripts, fonts or tracking.</p><div class="footer-links"><a data-source="README.md">README</a><a data-source="finite_sequence_information_complexity_project_plan.md">Project plan</a><a data-source="docs/mathematical-conventions.md">Conventions</a></div></div></footer>
+<footer><div class="wrap"><p>Snapshot of Celandine at e547af8 · 03 Dec 2026. The matrix groups related public APIs and selected roadmap families; it is not an exhaustive count of every future metric. Works offline; source and evidence links require network access. No external scripts, fonts or tracking.</p><div class="footer-links"><a data-source="README.md">README</a><a data-source="finite_sequence_information_complexity_project_plan.md">Project plan</a><a data-source="docs/mathematical-conventions.md">Conventions</a></div></div></footer>
 <script type="application/json" id="capability-data">[
   {
     "id": "counts",
@@ -586,54 +586,88 @@
     "id": "surprisal",
     "category": "Information",
     "name": "Self-information & surprisal",
-    "status": "next",
-    "purpose": "Measure the surprise of one probability or one symbol under a supplied law.",
-    "next_step": "Define probability validation, p=0 → infinity, p=1 → zero, units and absent-symbol behavior.",
-    "section": "8 · 7.3",
-    "priority": 1,
-    "why": "Adds an interpretable low-level building block that the existing entropy documentation already explains."
+    "status": "implemented",
+    "purpose": "Measure the surprise of one probability or one byte under an empirical law.",
+    "api": "self_information · surprisal",
+    "formula": "I = −log₂(p), in bits; surprisal uses p = c/n from exact counts.",
+    "example": "Under AAAB: A → log₂(4/3) ≈ 0.415 bits, B → 2 bits, absent Z → +∞.",
+    "limits": "p=0 gives +∞, p=1 positive zero; invalid probabilities and empty laws are errors. Aggregates are not provided.",
+    "evidence": {
+      "docs": "docs/information/surprisal.md",
+      "tests": "tests/surprisal.rs",
+      "reference": "scripts/reference_surprisal.py",
+      "example": "examples/surprisal.rs",
+      "fuzz": "docs/fuzzing/surprisal.md",
+      "benchmark": "docs/benchmarks/surprisal.md"
+    }
   },
   {
     "id": "kl",
     "category": "Divergence & distance",
     "name": "KL divergence",
-    "status": "next",
-    "purpose": "Measure directed discrepancy from a reference distribution.",
-    "next_step": "Specify P versus Q; preserve infinite results for unsupported positive mass; no silent smoothing.",
-    "section": "9 · 8.1",
-    "priority": 2,
-    "why": "Extends the existing distribution-comparison family using reusable byte laws."
+    "status": "implemented",
+    "purpose": "Measure directed discrepancy D(P‖Q) from a reference byte law.",
+    "api": "kl_divergence · kl_divergence_distribution",
+    "formula": "D(P‖Q) = Σ p_i log₂(p_i/q_i) over bytes with p_i > 0, in bits; P is the first argument.",
+    "example": "D(AAAB‖AB) = ¾·log₂3 − 1 ≈ 0.189; D(AB‖A) = +∞.",
+    "limits": "Asymmetric; +∞ when Q misses a byte P observes; no smoothing. Exact zero for proportional laws.",
+    "evidence": {
+      "docs": "docs/divergence/kl.md",
+      "tests": "tests/kl.rs",
+      "reference": "scripts/reference_kl.py",
+      "example": "examples/kl.rs",
+      "fuzz": "docs/fuzzing/kl.md",
+      "benchmark": "docs/benchmarks/kl.md"
+    }
   },
   {
     "id": "hellinger",
     "category": "Divergence & distance",
     "name": "Hellinger distance",
-    "status": "next",
-    "purpose": "Compare laws using square-root probabilities and a bounded distance.",
-    "next_step": "Implement the declared 1/√2 convention, zero handling, symmetry and range tests.",
-    "section": "9 · 8.4",
-    "priority": 3,
-    "why": "Adds a complementary bounded comparison with a small, explicit API surface."
+    "status": "implemented",
+    "purpose": "Compare laws through square-root probabilities with a bounded symmetric metric.",
+    "api": "hellinger_distance · hellinger_distance_distribution",
+    "formula": "H = (1/√2)·√Σ(√p_i − √q_i)², dimensionless in [0, 1]; H² = 1 − BC.",
+    "example": "Equal laws → 0; AA vs BB → 1; A vs AB → √(1 − √½) ≈ 0.541.",
+    "limits": "Two-branch evaluation keeps results in [0, 1] without clamping; bitwise symmetric.",
+    "evidence": {
+      "docs": "docs/divergence/hellinger.md",
+      "tests": "tests/hellinger.rs",
+      "reference": "scripts/reference_hellinger.py",
+      "example": "examples/hellinger.rs",
+      "fuzz": "docs/fuzzing/hellinger.md",
+      "benchmark": "docs/benchmarks/hellinger.md"
+    }
   },
   {
     "id": "pmi",
     "category": "Information",
     "name": "Pointwise mutual information",
-    "status": "next",
-    "purpose": "Inspect which individual symbol pairs contribute association.",
-    "next_step": "Use paired laws and marginals; settle zero-probability cases, negative results and symbol lookup.",
-    "section": "8 · 7.6",
-    "priority": 4,
-    "why": "Builds on the existing joint law and aggregate mutual information."
+    "status": "implemented",
+    "purpose": "Inspect which aligned byte pairs carry association, and in which direction.",
+    "api": "pointwise_mutual_information · pointwise_mutual_information_distribution",
+    "formula": "PMI(a,b) = log₂[c(a,b)·N/(c_X(a)·c_Y(b))], in bits for one pair.",
+    "example": "AABB with XXYY: (A,X) → 1 bit, (A,Y) → −∞; AABB with XYXY: (A,X) → 0.",
+    "limits": "−∞ for pairs that never co-occur; error when a queried byte is absent from its coordinate. Each query rescans the joint law.",
+    "evidence": {
+      "docs": "docs/information/pointwise.md",
+      "tests": "tests/pointwise.rs",
+      "reference": "scripts/reference_pointwise.py",
+      "example": "examples/pointwise.rs",
+      "fuzz": "docs/fuzzing/pointwise.md",
+      "benchmark": "docs/benchmarks/pointwise.md"
+    }
   },
   {
     "id": "prob-vectors",
     "category": "Foundations",
     "name": "Validated probability-vector import",
-    "status": "planned",
+    "status": "next",
     "purpose": "Construct a law directly from probabilities rather than integer observations.",
     "next_step": "Decide finite/nonnegative checks, explicit tolerance and whether count-only v0.1 scope is retained.",
-    "section": "6 · 5.2"
+    "section": "6 · 5.2",
+    "priority": 2,
+    "why": "Unblocks KL, Hellinger and surprisal on supplied (not only observed) laws."
   },
   {
     "id": "conditional-law",
@@ -651,7 +685,9 @@
     "status": "partial",
     "purpose": "Context counts already power conditional entropy internally; reusable public context APIs are missing.",
     "next_step": "Expose a documented context/target transform and count representation; define boundaries and reuse.",
-    "section": "6 · 5.5 / 15 · 14.4"
+    "section": "6 · 5.5 / 15 · 14.4",
+    "priority": 3,
+    "why": "Turns machinery already powering conditional entropy into a reusable public transform."
   },
   {
     "id": "normalized-shannon",
@@ -666,10 +702,12 @@
     "id": "cmi",
     "category": "Information",
     "name": "Conditional mutual information",
-    "status": "planned",
+    "status": "next",
     "purpose": "Measure shared information after a third variable is known.",
     "next_step": "Add triple/tuple laws, then define sampling and stable nonnegative evaluation.",
-    "section": "8 · 7.5"
+    "section": "8 · 7.5",
+    "priority": 4,
+    "why": "Natural next information measure after mutual information and PMI."
   },
   {
     "id": "total-correlation",
@@ -684,10 +722,12 @@
     "id": "bhattacharyya",
     "category": "Divergence & distance",
     "name": "Bhattacharyya coefficient & distance",
-    "status": "planned",
+    "status": "next",
     "purpose": "Compare distribution overlap through square-root products.",
-    "next_step": "Select the precise distance/log convention and disjoint-support behavior.",
-    "section": "9 · 8.6"
+    "next_step": "Define BC = Σ√(p_i q_i) and D_B = −ln BC, with +∞ for disjoint supports; reuse the exact-product arithmetic now used by Hellinger.",
+    "section": "9 · 8.6",
+    "priority": 1,
+    "why": "Completes the plan's divergence family; Hellinger already computes the coefficient internally."
   },
   {
     "id": "rate",
@@ -842,11 +882,10 @@
     "next_step": "Select one mathematically justified quantity and supported input domain before implementation; the backlog is not an implementation commitment.",
     "section": "32"
   }
-]
-</script>
+]</script>
 <script>
 'use strict';
-const SNAPSHOT = '94731e3f1cbd662cc233849cea72154a13dafe6b';
+const SNAPSHOT = 'e547af84c6bff890c24c80a5e3f368c4617c41e1';
 const REPO = `https://github.com/Nazgulion/celandine/blob/${SNAPSHOT}/`;
 const rows = JSON.parse(document.getElementById('capability-data').textContent);
 const categories = [...new Set(rows.map(row => row.category))];
@@ -865,7 +904,7 @@ $('queue').innerHTML=rows.filter(r=>r.priority>1).sort((a,b)=>a.priority-b.prior
 function visibleRows(){const query=state.search.trim().toLocaleLowerCase();return rows.filter(r=>(state.status==='all'||r.status===state.status)&&(state.category==='all'||r.category===state.category)&&(!query||[r.name,r.category,r.purpose,r.api,r.formula,r.example,r.limits,r.next_step,r.section].filter(Boolean).join(' ').toLocaleLowerCase().includes(query))).sort((a,b)=>categories.indexOf(a.category)-categories.indexOf(b.category));}
 function detail(r){
  if(r.status==='implemented')return `<div class="detail-grid"><div><h4>Public API</h4><p><code>${esc(r.api)}</code></p></div><div><h4>Formula / operation & units</h4><p>${esc(r.formula)}</p></div><div><h4>Worked example</h4><p>${esc(r.example)}</p></div><div><h4>Boundaries</h4><p>${esc(r.limits)}</p></div></div><div class="detail-links">${link(r.evidence.docs,'Read definition & cited history ↗')}${link(r.evidence.example,'Open runnable example ↗')}</div>`;
- return `<div class="detail-grid"><div><h4>What remains</h4><p>${esc(r.next_step)}</p></div><div><h4>${r.why?'Why this is proposed next':'Scope & dependency'}</h4><p>${esc(r.why||'Listed in the project plan; implementation scope and conventions still need a separate increment.')} Plan section ${esc(r.section)}.</p></div></div><div class="detail-links">${link('finite_sequence_information_complexity_project_plan.md','Read authoritative plan ↗')}${r.id==='contexts'?link('docs/entropy/conditional_order.md','See existing internal context use ↗'):''}</div>`;
+ return `<div class="detail-grid">${r.api?`<div><h4>Proposed API · not implemented</h4><p><code>${esc(r.api)}</code></p></div><div><h4>Formula &amp; units</h4><p>${esc(r.formula)}</p></div><div><h4>Worked example</h4><p>${esc(r.example)}</p></div>`:''}<div><h4>What remains</h4><p>${esc(r.next_step)}</p></div><div><h4>${r.why?'Why this is proposed next':'Scope & dependency'}</h4><p>${esc(r.why||'Listed in the project plan; implementation scope and conventions still need a separate increment.')} Plan section ${esc(r.section)}.</p></div></div><div class="detail-links">${link('finite_sequence_information_complexity_project_plan.md','Read authoritative plan ↗')}${r.id==='contexts'?link('docs/entropy/conditional_order.md','See existing internal context use ↗'):''}</div>`;
 }
 function render(){
  const visible=visibleRows();
@@ -892,7 +931,7 @@ document.addEventListener('click',e=>{const button=e.target.closest('[data-open]
 $('export').addEventListener('click',()=>{
  const fields=['Capability','Category','Status','What it does','API','Formula / operation','Worked example','Limits / next step',...Object.values(columns),'Snapshot'];
  const csv=[fields,...visibleRows().map(r=>[r.name,r.category,statuses[r.status],r.purpose,r.api||'',r.formula||'',r.example||'',r.limits||r.next_step,...Object.keys(columns).map(k=>r.evidence?.[k]?url(r.evidence[k]):''),SNAPSHOT])].map(row=>row.map(cell=>'"'+String(cell??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');
- const objectURL=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=objectURL;a.download='celandine-coverage-94731e3.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectURL),1000);
+ const objectURL=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=objectURL;a.download='celandine-coverage-e547af8.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectURL),1000);
 });
 $('print').addEventListener('click',()=>window.print());
 function setTheme(theme){document.documentElement.dataset.theme=theme;$('theme').textContent=theme==='dark'?'Light theme':'Dark theme';$('theme').setAttribute('aria-label',`Switch to ${theme==='dark'?'light':'dark'} theme`);}
