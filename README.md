@@ -1,4 +1,4 @@
-# celandine
+<h1 align="center">celandine</h1>
 
 <p align="center">
   <img src="pictures/celandine_001.png" alt="Yellow celandine flower with green leaves" width="240">
