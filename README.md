@@ -6,15 +6,34 @@
 
 Entropy, information, complexity, and distance for finite sequences.
 
-The library implements **empirical Shannon, Hartley, Rényi, collision, min-entropy,
-and Tsallis entropy over bytes**, plus **fixed byte blocks, sliding byte windows, overlapping byte n-grams, counts, and
-empirical joint byte laws, joint entropy, aligned-pair conditional entropy, self-information and empirical surprisal, mutual information, pointwise mutual information of byte pairs, block probabilities, block entropy, block-entropy profiles and conditional entropy by order**, and **total variation distance between byte
-distributions**, plus **Jensen–Shannon divergence and distance**, **Kullback–Leibler divergence** and **Hellinger distance**, and **subword complexity and raw/normalized LZ76 complexity**, plus **normalized Jensen–Shannon statistical complexity**, and **optional compression measurements and ordered normalized compression distance**.
-It is one Rust library crate, with no runtime dependencies by default and
-no unsafe library code. Feature `compression-deflate` adds a pinned pure-Rust
-zlib encoder; the compressor interface itself stays dependency-free. Single-byte entropy, implemented distribution comparisons, and n-gram
-extraction allocate no heap memory; n-gram count tables allocate storage for observed blocks.
-The broader project plan describes future work, not currently available APIs.
+Celandine is a Rust library that measures how much information, structure and
+difference finite byte sequences contain. Results describe the observed bytes,
+not an unknown source, and frequency-based measures work from exact integer counts.
+
+**What it measures**
+
+- **Entropy:** Shannon, Hartley, Rényi, collision, min-entropy and Tsallis, plus
+  joint, aligned-pair conditional, block and order-k conditional entropy, and
+  block-entropy profiles.
+- **Information:** self-information and surprisal, mutual information and
+  pointwise mutual information.
+- **Distances between distributions:** total variation, Jensen–Shannon divergence
+  and distance, Kullback–Leibler divergence and Hellinger distance.
+- **Sequence complexity:** subword complexity, raw and normalized LZ76, and
+  normalized Jensen–Shannon statistical complexity.
+- **Compression (optional):** compression measurements and ordered normalized
+  compression distance.
+- **Building blocks:** byte counts and distributions, overlapping n-grams and
+  block probabilities, fixed blocks, sliding windows and joint byte laws.
+
+**Design**
+
+- One library crate with no runtime dependencies by default and no unsafe code.
+  The `compression-deflate` feature adds a pinned pure-Rust zlib encoder; the
+  compressor interface itself stays dependency-free.
+- Single-byte entropy, distribution comparisons and n-gram extraction allocate no
+  heap memory; n-gram count tables allocate only for observed blocks.
+- The project plan also describes future work; only the APIs listed here exist today.
 
 See the [capability and coverage matrix](docs/project-matrix.md) for a snapshot of
 implemented capabilities, validation evidence, remaining gaps and proposed next
