@@ -4,7 +4,7 @@
   <img src="pictures/celandine_001.png" alt="Yellow celandine flower with green leaves" width="240">
 </p>
 
-Entropy, information, complexity, and distance for finite sequences.
+<p align="center">Entropy, information, complexity, and distance for finite sequences.</p>
 
 Celandine is a Rust library that measures how much information, structure and
 difference finite byte sequences contain. Results describe the observed bytes,
